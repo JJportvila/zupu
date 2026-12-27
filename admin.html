@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>族谱后台管理</title>
+<style>
+:root{--bg:#faf6ee;--card:#fff;--ink:#2b2118;--mut:#8a7a68;--acc:#8b2e1f;--line:#e6dccb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif SC","Songti SC","SimSun",serif}
+header{background:var(--acc);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:20px;letter-spacing:3px}
+header a{color:#fff}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+button{padding:9px 16px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-family:inherit}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:wait}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:9px 11px;font-size:16px;border:1px solid var(--line);border-radius:6px;font-family:inherit}
+textarea{min-height:60vh;line-height:1.8;resize:vertical}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ed img{width:100%;border:1px solid var(--line);background:#fff}
+.mut{color:var(--mut);font-size:14px}
+.ok{color:#1d7a3a}.err{color:#b3261e}
+#msg{position:sticky;top:0;z-index:5}
+.msgbox{padding:10px 14px;border-radius:8px;margin-bottom:10px;background:#fff;border:1px solid var(--line)}
+@media(max-width:800px){.ed{grid-template-columns:1fr}}
+label.sw{display:flex;gap:10px;align-items:center;cursor:pointer}
+code{background:#f3ece0;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header><h1>族谱后台管理</h1><a href="./">← 回到网站</a></header>
+<main>
+<div id="msg"></div>
+
+<div id="login" class="card" style="display:none">
+ <h3 style="margin-top:0">登录</h3>
+ <p>输入你的 GitHub 令牌（Personal access token）。令牌只保存在这台电脑的浏览器里，不会上传到任何地方。</p>
+ <p class="mut">没有令牌？打开
+  <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">GitHub 创建令牌页面</a>：
+  Repository access 选 <b>Only select repositories → zupu</b>；Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b>；Expiration 选 1 年；点 Generate token，复制下来粘贴到这里。</p>
+ <div class="row"><input id="tok" type="password" placeholder="github_pat_..." autocomplete="off"><button class="pri" id="loginBtn">登录</button></div>
+</div>
+
+<div id="app" style="display:none">
+ <div class="tabs">
+  <button id="t1" class="on">校对页面文字</button>
+  <button id="t2">网站设置</button>
+  <button id="logout" style="margin-left:auto">退出登录</button>
+ </div>
+
+ <section id="p1">
+  <div class="card">
+   <div class="row">
+    <button id="prev">‹ 上一页</button>
+    第 <input id="pn" type="number" min="1" max="777" value="66" style="width:90px"> 页（共 777 页）
+    <button id="go">打开</button>
+    <button id="next">下一页 ›</button>
+    <span id="state" class="mut"></span>
+   </div>
+   <div class="ed">
+    <a id="imgl" target="_blank"><img id="img" alt="原书扫描页"></a>
+    <div>
+     <textarea id="txt" spellcheck="false"></textarea>
+     <div class="row" style="margin-top:10px">
+      <button class="pri" id="save">保存到网站</button>
+      <button id="revert">还原为原来的识别文字</button>
+      <span class="mut">保存后约 1 分钟，网站上就会显示新文字。</span>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="card"><b>已修改过的页面：</b><span id="edited" class="mut"></span></div>
+  <div class="card mut">提示：这里改的是网页上显示和搜索用的文字。“人物谱系”的父子关系是整理好的，不会因为改字自动变化（需要时联系我重新整理）。</div>
+ </section>
+
+ <section id="p2" style="display:none">
+  <div class="card">
+   <label class="sw"><input type="checkbox" id="noindex"> <b>不让搜索引擎收录（noindex）</b></label>
+   <p class="mut">打开后，Google、百度等不再收录本站；已被收录的页面需要等它们重新抓取才会消失。这不是密码，知道网址的人仍然可以打开。</p>
+  </div>
+  <div class="card">
+   <b>“报告错误”按钮的收件邮箱</b>
+   <p class="mut">填了之后，每页会出现“报告错误”链接，族人点击会给这个邮箱写信。<b>这个邮箱会公开显示在网页里</b>，建议用专门的邮箱。留空则不显示该按钮。</p>
+   <input id="email" type="text" placeholder="例如 zupu@example.com">
+  </div>
+  <button class="pri" id="saveSet">保存设置</button>
+ </section>
+</div>
+</main>
+
+<script>
+const REPO="JJportvila/zupu", API="https://api.github.com/repos/"+REPO+"/contents/";
+const $=s=>document.querySelector(s);
+let token=localStorage.getItem("zupu_token")||"", book=null, edits={}, page=66;
+
+function msg(t,cls){$("#msg").innerHTML=t?`<div class="msgbox ${cls||""}">${t}</div>`:""}
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+const unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+async function gh(path,opt={}){
+ const r=await fetch(API+path+(opt.ref?"?ref=main&t="+Date.now():""),{method:opt.method||"GET",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:opt.body});
+ return r;
+}
+async function getFile(path){
+ const r=await gh(path,{ref:1});
+ if(r.status===404)return {sha:null,text:null};
+ if(!r.ok)throw new Error("读取 "+path+" 失败（"+r.status+"）");
+ const j=await r.json();return {sha:j.sha,text:unb64(j.content)};
+}
+async function putFile(path,text,message){
+ // 先取最新 sha，避免冲突
+ const cur=await getFile(path);
+ const body={message,content:b64(text),branch:"main"};
+ if(cur.sha)body.sha=cur.sha;
+ const r=await gh(path,{method:"PUT",body:JSON.stringify(body)});
+ if(!r.ok){let m="";try{m=(await r.json()).message}catch(e){}throw new Error("保存失败（"+r.status+"）"+m)}
+}
+async function login(){
+ token=$("#tok").value.trim()||token;
+ if(!token)return;
+ msg("正在验证令牌…");
+ const r=await fetch("https://api.github.com/repos/"+REPO,{headers:{Authorization:"Bearer "+token}});
+ if(!r.ok){msg("令牌无效，或没有这个仓库的权限，请检查。","err");$("#login").style.display="";return}
+ const j=await r.json();
+ if(!(j.permissions&&j.permissions.push)){msg("这个令牌只有只读权限，请重新创建并把 Contents 设为 Read and write。","err");$("#login").style.display="";return}
+ localStorage.setItem("zupu_token",token);
+ $("#login").style.display="none";$("#app").style.display="";msg("");
+ await init();
+}
+async function init(){
+ book=await (await fetch("data/book.json?t="+Date.now())).json();
+ const e=await getFile("data/edits.json");edits=e.text?JSON.parse(e.text):{};
+ const s=await getFile("data/settings.json");const st=s.text?JSON.parse(s.text):{};
+ $("#noindex").checked=!!st.noindex;$("#email").value=st.reportEmail||"";
+ open_(page);listEdited();
+}
+function listEdited(){
+ const ks=Object.keys(edits).map(Number).sort((a,b)=>a-b);
+ $("#edited").innerHTML=ks.length?" "+ks.map(k=>`<a href="#" data-p="${k}">${k}</a>`).join("、"):" 暂无";
+ document.querySelectorAll("#edited a").forEach(a=>a.onclick=e=>{e.preventDefault();open_(+a.dataset.p)});
+}
+function open_(p){
+ p=Math.min(777,Math.max(1,p||1));page=p;$("#pn").value=p;
+ const n=String(p).padStart(4,"0");
+ $("#img").src="img/book/"+n+".jpg";$("#imgl").href="img/book/"+n+".jpg";
+ const orig=book[p-1].t;
+ $("#txt").value=edits[p]!==undefined?edits[p]:orig;
+ $("#state").textContent=edits[p]!==undefined?"（这一页已有人工修改）":"（原始识别文字）";
+}
+async function savePage(){
+ const t=$("#txt").value;const btn=$("#save");btn.disabled=true;msg("正在保存…");
+ try{
+  const cur=await getFile("data/edits.json");const e=cur.text?JSON.parse(cur.text):{};
+  if(t===book[page-1].t)delete e[page];else e[page]=t;
+  await putFile("data/edits.json",JSON.stringify(e,null,0),"校对：第 "+page+" 页");
+  edits=e;open_(page);listEdited();
+  msg("已保存第 "+page+" 页。网站约 1 分钟后更新。","ok");
+ }catch(err){msg(err.message,"err")}
+ btn.disabled=false;
+}
+async function revertPage(){
+ if(!confirm("确定要把第 "+page+" 页还原成原来的识别文字吗？"))return;
+ $("#txt").value=book[page-1].t;await savePage();
+}
+async function saveSettings(){
+ const noindex=$("#noindex").checked,email=$("#email").value.trim();
+ if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg("邮箱格式不对。","err");return}
+ const btn=$("#saveSet");btn.disabled=true;msg("正在保存设置…");
+ try{
+  await putFile("data/settings.json",JSON.stringify({noindex,reportEmail:email}),"设置：noindex="+noindex);
+  await putFile("robots.txt",noindex?"User-agent: *\nDisallow: /\n":"User-agent: *\nAllow: /\n","robots.txt");
+  await putFile("_headers","/*\n  X-Robots-Tag: "+(noindex?"noindex, nofollow":"all")+"\n","响应头 X-Robots-Tag");
+  msg("设置已保存。网站约 1 分钟后生效。","ok");
+ }catch(err){msg(err.message,"err")}
+ btn.disabled=false;
+}
+function tab(n){
+ $("#p1").style.display=n==1?"":"none";$("#p2").style.display=n==2?"":"none";
+ $("#t1").className=n==1?"on":"";$("#t2").className=n==2?"on":"";
+}
+$("#loginBtn").onclick=login;
+$("#tok").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("#t1").onclick=()=>tab(1);$("#t2").onclick=()=>tab(2);
+$("#go").onclick=()=>open_(+$("#pn").value);
+$("#prev").onclick=()=>open_(page-1);$("#next").onclick=()=>open_(page+1);
+$("#save").onclick=savePage;$("#revert").onclick=revertPage;$("#saveSet").onclick=saveSettings;
+$("#logout").onclick=()=>{localStorage.removeItem("zupu_token");location.reload()};
+if(token)login();else $("#login").style.display="";
+</script>
+</body>
+</html>

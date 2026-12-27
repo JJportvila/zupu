@@ -55,7 +55,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
 <footer>黄氏族谱电子版 · 文字为 OCR 识别，仅供查询参考</footer>
 <script>
 // 如需“报告错误”功能，把下面改成你的联系邮箱，例如 "mailto:xxx@xxx.com"；留空则不显示。
-const REPORT="";
+let REPORT="";
 let books=[],data={},people=[],$=s=>document.querySelector(s);
 const out=$("#out"),q=$("#q"),bk=$("#bk");
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -66,6 +66,11 @@ async function init(){
  if(books.length<2)bk.style.display="none";
  await Promise.all(books.map(b=>load(b.id)));
  people=await (await fetch("data/people.json")).json();
+ // 后台修改：人工校对的页面文字 + 站点设置
+ try{const ed=await (await fetch("data/edits.json?v="+Date.now())).json();
+  for(const b of books)for(const pg of data[b.id])if(ed[pg.p]!==undefined)pg.t=ed[pg.p];}catch(e){}
+ try{const st=await (await fetch("data/settings.json?v="+Date.now())).json();
+  if(st.reportEmail)REPORT="mailto:"+st.reportEmail;}catch(e){}
  route();
 }
 function hl(t,terms){let h=esc(t);terms.forEach(w=>{const e=esc(w).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");h=h.replace(new RegExp(e,"g"),m=>"<mark>"+m+"</mark>")});return h}
