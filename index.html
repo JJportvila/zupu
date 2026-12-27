@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>黄氏族谱查询</title>
+<meta name="description" content="黄氏族谱电子版：全文搜索人名、地名，对照原书扫描页。">
+<style>
+:root{--bg:#faf6ee;--card:#fff;--ink:#2b2118;--mut:#8a7a68;--acc:#8b2e1f;--line:#e6dccb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif SC","Songti SC","SimSun",serif}
+header{background:var(--acc);color:#fff;padding:14px 20px}
+header h1{margin:0;font-size:22px;letter-spacing:4px;cursor:pointer}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input[type=search]{flex:1;min-width:200px;padding:12px 14px;font-size:18px;border:2px solid var(--acc);border-radius:8px;background:#fff}
+select,button{padding:10px 14px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-family:inherit}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tip{color:var(--mut);font-size:14px;margin:6px 0 14px}
+.res{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px;cursor:pointer}
+.res:hover{border-color:var(--acc)}
+.res .src{color:var(--mut);font-size:13px}
+mark{background:#ffe08a;padding:0 1px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.book{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.book h3{margin:0 0 6px}
+.gens{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.gens a{font-size:13px;border:1px solid var(--line);border-radius:14px;padding:1px 9px;cursor:pointer;color:var(--acc)}
+.viewer{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.viewer img{width:100%;border:1px solid var(--line);background:#fff}
+.txt{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;white-space:pre-wrap;max-height:90vh;overflow:auto}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.nav input{width:80px;padding:8px}
+.more{text-align:center;margin:14px}
+@media(max-width:800px){.viewer{grid-template-columns:1fr}}
+a.pl{color:var(--acc);text-decoration:none;border-bottom:1px dotted var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:10px}
+.lbl{color:var(--mut);font-size:13px}
+ul.tree,ul.tree ul{list-style:none;padding-left:18px;border-left:1px solid var(--line)}
+ul.tree{border:0;padding-left:0}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
+</style>
+</head>
+<body>
+<header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
+<main>
+ <div class="bar">
+  <input id="q" type="search" placeholder="输入人名、地名等，多个词用空格分开，如：起贤 或 新加坡" autofocus>
+  <select id="bk"><option value="">全部族谱</option></select>
+  <button class="pri" id="go">搜索</button>
+ </div>
+ <div class="tip" id="tip">本站文字由 OCR 自动识别，难免有错字，请以右侧/上方的原书扫描页为准。</div>
+ <div id="out"></div>
+</main>
+<footer>黄氏族谱电子版 · 文字为 OCR 识别，仅供查询参考</footer>
+<script>
+// 如需“报告错误”功能，把下面改成你的联系邮箱，例如 "mailto:xxx@xxx.com"；留空则不显示。
+const REPORT="";
+let books=[],data={},people=[],$=s=>document.querySelector(s);
+const out=$("#out"),q=$("#q"),bk=$("#bk");
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+async function load(id){if(!data[id])data[id]=await (await fetch("data/"+id+".json")).json();return data[id]}
+async function init(){
+ books=await (await fetch("data/books.json")).json();
+ books.forEach(b=>bk.insertAdjacentHTML("beforeend",`<option value="${b.id}">${b.title}</option>`));
+ if(books.length<2)bk.style.display="none";
+ await Promise.all(books.map(b=>load(b.id)));
+ people=await (await fetch("data/people.json")).json();
+ route();
+}
+function hl(t,terms){let h=esc(t);terms.forEach(w=>{const e=esc(w).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");h=h.replace(new RegExp(e,"g"),m=>"<mark>"+m+"</mark>")});return h}
+let results=[],shown=0;
+function search(){
+ const terms=q.value.trim().split(/\s+/).filter(Boolean);
+ if(!terms.length){location.hash="";return}
+ results=[];
+ for(const b of books){
+  if(bk.value&&bk.value!==b.id)continue;
+  for(const pg of data[b.id]){
+   const paras=pg.t.split("\n");
+   // 同一段里命中全部词优先；否则同页命中全部词
+   const hitP=paras.filter(p=>terms.every(w=>p.includes(w)));
+   if(hitP.length)hitP.forEach(p=>results.push({b,pg,txt:p,s:2}));
+   else if(terms.every(w=>pg.t.includes(w)))results.push({b,pg,txt:paras.find(p=>p.includes(terms[0]))||paras[0],s:1});
+  }
+ }
+ results.sort((a,b)=>b.s-a.s);
+ shown=0;
+ out.innerHTML=peopleBlock(terms)+`<div class="tip">全文找到 ${results.length} 条结果（点击结果可对照原书扫描页）</div><div id="list"></div><div class="more" id="more"></div>`;
+ more(terms);
+}
+const fname=i=>people[i][0];
+function peopleBlock(terms){
+ const t=terms[0];
+ let m=[];
+ people.forEach((p,i)=>{if(p[0]===t)m.push([0,i]);else if(p[0].includes(t)||t.includes(p[0])&&p[0].length>1)m.push([1,i])});
+ if(terms.length>1)m=m.filter(([_,i])=>terms.slice(1).every(w=>people[i][5].includes(w)||(people[i][3]!=null&&people[people[i][3]][0].includes(w))));
+ if(!m.length)return"";
+ m.sort((a,b)=>a[0]-b[0]||people[a[1]][2]-people[b[1]][2]);
+ const rows=m.slice(0,30).map(([_,i])=>{const p=people[i];
+  return `<div class="res" onclick="location.hash='#/n/${i}'"><b>${esc(p[0])}</b> · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+esc(fname(p[3])):"父：未识别"} · 子女 ${p[4].length} 人<div>${esc(p[5].slice(0,90))}</div><div class="src">第 ${p[2]} 页 · 点击查看谱系</div></div>`}).join("");
+ return `<div class="tip"><b>人物</b>（共 ${m.length} 位，点击查看谱系）</div>`+rows+(m.length>30?`<div class="tip">仅显示前 30 位，可加入父亲名或其他词缩小范围，如“${esc(t)} 起贤”</div>`:"");
+}
+function anc(i){const a=[];let c=people[i][3],n=0;while(c!=null&&n++<80){a.unshift(c);c=people[c][3]}return a}
+function dcount(i){let n=0;const st=[...people[i][4]];while(st.length){const c=st.pop();n++;st.push(...people[c][4])}return n}
+function tree(i,d){
+ const p=people[i];
+ const lk=`<a class="pl" href="#/n/${i}">${esc(p[0])}</a><span class="src"> 第${p[1]||"?"}代·${p[2]}页</span>`;
+ if(!p[4].length)return `<li>${lk}</li>`;
+ if(d>=3)return `<li>${lk} <span class="src">（后代 ${dcount(i)} 人，点名字继续）</span></li>`;
+ return `<li>${lk}<ul>${p[4].map(c=>tree(c,d+1)).join("")}</ul></li>`;
+}
+function person(i){
+ const p=people[i];if(!p)return home();
+ const A=anc(i);
+ const sib=p[3]!=null?people[p[3]][4].filter(x=>x!==i):[];
+ const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
+  <button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
+  <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}</div>
+  <div class="card"><div class="lbl">祖先（从上到下）</div>${A.length?A.map(x=>`${pl(x)}<span class="src">（${people[x][1]||"?"}代）</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（未能自动识别父系，可看上面的书中记载或原书页）"}</div>
+  <div class="card"><div class="lbl">子女（${p[4].length}）</div>${p[4].length?p[4].map(pl).join("、"):"无记录，或下一代未能识别"}</div>
+  ${sib.length?`<div class="card"><div class="lbl">兄弟（${sib.length}）</div>${sib.map(pl).join("、")}</div>`:""}
+  ${p[4].length?`<div class="card"><div class="lbl">后代（共 ${dcount(i)} 人）</div><ul class="tree">${tree(i,0)}</ul></div>`:""}
+  <div class="tip">谱系关系由程序根据书中文字自动整理，同名同辈的人较多时可能连错或遗漏，请以书中记载和原书页为准。</div>`;
+ window.scrollTo(0,0);
+}
+function more(terms){
+ const l=$("#list");
+ results.slice(shown,shown+50).forEach(r=>{
+  const d=document.createElement("div");d.className="res";
+  d.innerHTML=`<div>${hl(r.txt,terms)}</div><div class="src">${r.b.title} · 第 ${r.pg.p} 页</div>`;
+  d.onclick=()=>location.hash=`#/b/${r.b.id}/${r.pg.p}?q=${encodeURIComponent(terms.join(" "))}`;
+  l.appendChild(d)});
+ shown+=50;
+ const m=$("#more");
+ m.innerHTML=shown<results.length?`<button id="mb">显示更多（还有 ${results.length-shown} 条）</button>`:"";
+ if(shown<results.length)$("#mb").onclick=()=>more(terms);
+}
+function home(){
+ const b=books[0];
+ out.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">${b.title}</h3><div class="src">共 ${b.n} 页 · 已整理人物 ${people.length} 位</div>
+ <p>在上面的搜索框输入<b>人名</b>（如“起贤”）可查看这个人的<b>父亲、祖先、子女、兄弟和全部后代</b>；输入<b>地名或其他词</b>（如“新加坡”“印尼”）可全文搜索。</p>
+ <p><button onclick="location.hash='#/b/${b.id}/1'">从第 1 页开始阅读原书</button></p></div>`;
+}
+function view(id,p,qs){
+ const b=books.find(x=>x.id===id);if(!b)return home();
+ p=Math.min(Math.max(1,p),b.n);
+ const pg=data[id][p-1];
+ const terms=(qs||"").split(/\s+/).filter(Boolean);
+ const rep=REPORT?`<a href="${REPORT}?subject=${encodeURIComponent("族谱纠错 "+b.title+" 第"+p+"页")}">报告错误</a>`:"";
+ out.innerHTML=`<div class="nav">
+  <button onclick="location.hash='#/b/${id}/${p-1}'">‹ 上一页</button>
+  <b>${b.title} 第 ${p} / ${b.n} 页</b>
+  <button onclick="location.hash='#/b/${id}/${p+1}'">下一页 ›</button>
+  跳到 <input id="jp" type="number" min="1" max="${b.n}" value="${p}"><button onclick="location.hash='#/b/${id}/'+$('#jp').value">前往</button> ${rep}</div>
+  <div class="viewer"><a href="img/${id}/${String(p).padStart(4,"0")}.jpg" target="_blank"><img src="img/${id}/${String(p).padStart(4,"0")}.jpg" alt="原书扫描页"></a>
+  <div class="txt">${pg.t?hl(pg.t,terms):"（本页无文字，可能是图片页）"}</div></div>`;
+ window.scrollTo(0,0);
+}
+function route(){
+ const h=location.hash;
+ const pm=h.match(/^#\/n\/(\d+)/);
+ if(pm)return person(+pm[1]);
+ const m=h.match(/^#\/b\/(\w+)\/(\d*)(?:\?q=(.*))?$/);
+ if(m)view(m[1],+m[2]||1,m[3]?decodeURIComponent(m[3]):"");
+ else home();
+}
+window.onhashchange=route;
+$("#go").onclick=search;
+q.addEventListener("keydown",e=>{if(e.key==="Enter")search()});
+document.addEventListener("keydown",e=>{
+ const m=location.hash.match(/^#\/b\/(\w+)\/(\d+)/);
+ if(!m||e.target.tagName==="INPUT")return;
+ if(e.key==="ArrowRight")location.hash=`#/b/${m[1]}/${+m[2]+1}`;
+ if(e.key==="ArrowLeft")location.hash=`#/b/${m[1]}/${+m[2]-1}`;
+});
+init();
+</script>
+</body>
+</html>
