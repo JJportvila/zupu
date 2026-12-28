@@ -43,10 +43,10 @@ export function timingEqual(a, b) {
 }
 
 // ---------- 人物行 <-> 数组 ----------
-// 数组顺序：id,name,generation,page,father_id,courtesy,alias,gender,kind,spouses,born,died,residence,notes,source_text,status,sort
+// 数组顺序：id,name,generation,page,father_id,courtesy,alias,gender,kind,spouses,born,died,residence,notes,source_text,status,sort,lineage
 export const rowArr = (p) => [
   p.id, p.name, p.generation, p.page, p.father_id, p.courtesy, p.alias, p.gender, p.kind,
-  p.spouses, p.born, p.died, p.residence, p.notes, p.source_text, p.status, p.sort,
+  p.spouses, p.born, p.died, p.residence, p.notes, p.source_text, p.status, p.sort, p.lineage,
 ];
 
 const CHUNK = 600;

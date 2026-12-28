@@ -87,7 +87,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KIND={son:"亲生",adopted:"继子/养子",married:"入赘"};
-const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort"];
+const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort","lineage"];
 let P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
 let S={hd:true,up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
 
@@ -185,7 +185,9 @@ function filtered(){
  const q=S.q.trim();const out=[];
  for(const p of P.values()){
   if(S.gen&&p.gen!==+S.gen)continue;
-  if(S.flt==="nofather"&&(p.father||p.gen===1))continue;
+  if(S.flt==="" && p.lineage==="总谱" && !S.showGen)continue;
+  if(S.flt==="gen"&&p.lineage!=="总谱")continue;
+  if(S.flt==="nofather"&&(p.father||p.gen===1||p.lineage==="总谱"))continue;
   if(S.flt==="auto"&&p.status==="verified")continue;
   if(S.flt==="verified"&&p.status!=="verified")continue;
   if(S.flt==="nochild"&&(C.get(p.id)||[]).length)continue;
@@ -205,13 +207,14 @@ function vPeople(){
   <button class="pri" id="newp">+ 新增</button></div>
   <div class="row" style="margin-top:6px"><select id="gsel" style="flex:1"><option value="">全部代数</option>${gens.map(g=>`<option value="${g}" ${S.gen==g?"selected":""}>第 ${g} 代</option>`).join("")}</select></div>
   <div class="chips">
-   <span class="chip ${S.flt===""?"on":""}" data-f="">全部 ${total}</span>
+   <span class="chip ${S.flt===""?"on":""}" data-f="">石庭族谱 ${[...P.values()].filter(p=>p.lineage!=="总谱").length}</span>
+   <span class="chip ${S.flt==="gen"?"on":""}" data-f="gen">黄姓总谱 ${[...P.values()].filter(p=>p.lineage==="总谱").length}</span>
    <span class="chip ${S.flt==="nofather"?"on":""}" data-f="nofather">没有父亲 ${nof}</span>
    <span class="chip ${S.flt==="auto"?"on":""}" data-f="auto">未核对 ${au}</span>
    <span class="chip ${S.flt==="verified"?"on":""}" data-f="verified">已核对 ${total-au}</span>
    <span class="chip ${S.flt==="nochild"?"on":""}" data-f="nochild">没有子女</span></div>
   <div class="mut" style="margin:4px 2px">共 ${L.length} 人 · 第 ${S.pg+1}/${pages} 页</div>
-  <div id="lst">${L.slice(S.pg*PER,S.pg*PER+PER).map(p=>`<div class="li ${S.sel===p.id?"sel":""}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代</span>${p.status==="verified"?'<span class="tag ok">已核对</span>':""}${!p.father&&p.gen!==1?'<span class="tag bad">无父亲</span>':""}<div class="mut">${p.father?"父："+esc(nameOf(p.father))+" · ":""}${p.page??"?"}页 · ${esc(p.source.slice(0,28))}</div></div>`).join("")}</div>
+  <div id="lst">${L.slice(S.pg*PER,S.pg*PER+PER).map(p=>`<div class="li ${S.sel===p.id?"sel":""}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代</span>${p.lineage==="总谱"?'<span class="tag">总谱</span>':""}${p.status==="verified"?'<span class="tag ok">已核对</span>':""}${!p.father&&p.gen!==1&&p.lineage!=="总谱"?'<span class="tag bad">无父亲</span>':""}<div class="mut">${p.father?"父："+esc(nameOf(p.father))+" · ":""}${p.page??"?"}页 · ${esc(p.source.slice(0,28))}</div></div>`).join("")}</div>
   <div class="row" style="justify-content:center;margin-top:6px"><button id="pp" ${S.pg<=0?"disabled":""}>‹ 上一页</button><button id="pn" ${S.pg>=pages-1?"disabled":""}>下一页 ›</button></div>
  </div><div id="ed"></div></div>`;
  $("#q").oninput=e=>{S.q=e.target.value;S.pg=0;clearTimeout(window._t);window._t=setTimeout(()=>{const pos=e.target.selectionStart;vPeople();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)},250)};
@@ -236,6 +239,7 @@ function editor(id){
  <div class="card"><div class="grid g3">
   ${field("name","姓名",p.name)}${field("courtesy","字",p.courtesy)}${field("alias","号 / 讳",p.alias)}
   ${field("generation","第几代",p.gen??"","number")}
+  <div><label class="f">所属谱系</label><select data-k="lineage"><option value="">石庭族谱</option><option value="总谱" ${p.lineage==="总谱"?"selected":""}>黄姓总谱</option></select></div>
   <div><label class="f">关系</label><select data-k="kind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${p.kind===k?"selected":""}>${v}</option>`).join("")}</select></div>
   <div><label class="f">性别</label><select data-k="gender"><option value="">未填</option><option value="男" ${p.gender==="男"?"selected":""}>男</option><option value="女" ${p.gender==="女"?"selected":""}>女</option></select></div>
   ${field("spouses","配偶",p.spouses)}${field("born","出生",p.born)}${field("died","去世",p.died)}

@@ -1,6 +1,6 @@
 import { json, err, checkSession, rowArr, markDirty, getSnapshot, getSettings } from "../../_lib.js";
 
-const TEXT_FIELDS = { name: 40, courtesy: 40, alias: 60, gender: 4, spouses: 400, born: 60, died: 60, residence: 120, notes: 4000, source_text: 6000 };
+const TEXT_FIELDS = { name: 40, courtesy: 40, alias: 60, gender: 4, lineage: 10, spouses: 400, born: 60, died: 60, residence: 120, notes: 4000, source_text: 6000 };
 const KINDS = ["son", "adopted", "married"];
 const STATUS = ["auto", "verified"];
 

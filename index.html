@@ -68,7 +68,7 @@ async function init(){
  try{
   const rows=await (await fetch("/api/people")).json();
   const ch={};
-  for(const r of rows){people[r[0]]=[r[1],r[2],r[3],r[4],[],r[14]+(r[13]?"　备注："+r[13]:"")];if(r[4]){(ch[r[4]]=ch[r[4]]||[]).push([r[16],r[0]])}}
+  for(const r of rows){people[r[0]]=[r[1],r[2],r[3],r[4],[],r[14]+(r[13]?"　备注："+r[13]:""),r[17]];if(r[4]){(ch[r[4]]=ch[r[4]]||[]).push([r[16],r[0]])}}
   for(const f in ch){if(people[f])people[f][4]=ch[f].sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[1])}
   for(const i in people){const p=people[i];if(p[3]!=null&&!people[p[3]])p[3]=null}
   PCOUNT=rows.length;
@@ -107,9 +107,9 @@ function peopleBlock(terms){
  people.forEach((p,i)=>{if(p[0]===t)m.push([0,i]);else if(p[0].includes(t)||t.includes(p[0])&&p[0].length>1)m.push([1,i])});
  if(terms.length>1)m=m.filter(([_,i])=>terms.slice(1).every(w=>people[i][5].includes(w)||(people[i][3]!=null&&people[people[i][3]][0].includes(w))));
  if(!m.length)return"";
- m.sort((a,b)=>a[0]-b[0]||people[a[1]][2]-people[b[1]][2]);
+ m.sort((a,b)=>a[0]-b[0]||((people[a[1]][6]?1:0)-(people[b[1]][6]?1:0))||people[a[1]][2]-people[b[1]][2]);
  const rows=m.slice(0,30).map(([_,i])=>{const p=people[i];
-  return `<div class="res" onclick="location.hash='#/n/${i}'"><b>${esc(p[0])}</b> · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+esc(fname(p[3])):"父：未识别"} · 子女 ${p[4].length} 人<div>${esc(p[5].slice(0,90))}</div><div class="src">第 ${p[2]} 页 · 点击查看谱系</div></div>`}).join("");
+  return `<div class="res" onclick="location.hash='#/n/${i}'"><b>${esc(p[0])}</b>${p[6]?' <span class="src">【黄姓总谱】</span>':''} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+esc(fname(p[3])):"父：未识别"} · 子女 ${p[4].length} 人<div>${esc(p[5].slice(0,90))}</div><div class="src">第 ${p[2]} 页 · 点击查看谱系</div></div>`}).join("");
  return `<div class="tip"><b>人物</b>（共 ${m.length} 位，点击查看谱系）</div>`+rows+(m.length>30?`<div class="tip">仅显示前 30 位，可加入父亲名或其他词缩小范围，如“${esc(t)} 起贤”</div>`:"");
 }
 function anc(i){const a=[];let c=people[i][3],n=0;while(c!=null&&n++<80){a.unshift(c);c=people[c][3]}return a}
@@ -126,7 +126,7 @@ function person(i){
  const A=anc(i);
  const sib=p[3]!=null?people[p[3]][4].filter(x=>x!==i):[];
  const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
- out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">${p[6]?'黄姓总谱 · ':''}第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
   <button onclick="location.hash='#/c/${i}'">世系图</button><button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
   <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}</div>
   <div class="card"><div class="lbl">祖先（从上到下）</div>${A.length?A.map(x=>`${pl(x)}<span class="src">（${people[x][1]||"?"}代）</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（未能自动识别父系，可看上面的书中记载或原书页）"}</div>
