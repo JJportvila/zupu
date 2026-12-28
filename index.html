@@ -39,7 +39,10 @@ a.pl{color:var(--acc);text-decoration:none;border-bottom:1px dotted var(--acc)}
 ul.tree,ul.tree ul{list-style:none;padding-left:18px;border-left:1px solid var(--line)}
 ul.tree{border:0;padding-left:0}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
-li.tn{margin:3px 0}.tg{display:inline-block;width:18px;color:#8b2e1f;user-select:none}.rt{font-size:12px;margin-left:6px}.ph{font-weight:600;padding-bottom:5px;margin-bottom:12px;border-bottom:3px double #2b2118}</style>
+li.tn{margin:3px 0}.tg{display:inline-block;width:18px;color:#8b2e1f;user-select:none}.rt{font-size:12px;margin-left:6px}.ph{font-weight:600;padding-bottom:5px;margin-bottom:12px;border-bottom:3px double #2b2118}@media print{header,footer,.nav,.tip,#cd,.card:not(#cv),.search,.bar,#q,#go,#bk{display:none!important}
+ body{background:#fff}#cv{border:0!important;padding:0!important;overflow:visible!important}#csvg{width:100%!important;height:auto!important;max-height:98vh}
+ .printonly{display:block!important}@page{size:A3 landscape;margin:10mm}}
+.printonly{display:none}</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -127,7 +130,7 @@ function person(i){
  const sib=p[3]!=null?people[p[3]][4].filter(x=>x!==i):[];
  const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">${p[6]?'黄姓总谱 · ':''}第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
-  <button onclick="location.hash='#/c/${i}'">世系图</button><button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
+  <button onclick="location.hash='#/rel/${i}'">算关系</button><button onclick="location.hash='#/c/${i}'">世系图</button><button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
   <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}</div>
   <div class="card"><div class="lbl">祖先（从上到下）</div>${A.length?A.map(x=>`${pl(x)}<span class="src">（${people[x][1]||"?"}代）</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（未能自动识别父系，可看上面的书中记载或原书页）"}</div>
   <div class="card"><div class="lbl">子女（${p[4].length}）</div>${p[4].length?p[4].map(pl).join("、"):"无记录，或下一代未能识别"}</div>
@@ -185,7 +188,7 @@ function chartPage(i){
  const GAP=34,LM=44;const rowY=[];let y=40;
  rowH.forEach((h,k)=>{rowY[k]=y;y+=h+GAP});
  const H=y;
- let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W+LM}" height="${H}" style="font-family:inherit">`;
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" id="csvg" width="${W+LM}" height="${H}" viewBox="0 0 ${W+LM} ${H}" style="font-family:'Songti SC','SimSun','Noto Serif CJK SC',serif">`;
  rowH.forEach((h,k)=>{svg+=`<text x="4" y="${rowY[k]+14}" font-size="12" fill="#8a7a68">第${(p[1]||0)?p[1]+k:"?"}代</text>`});
  nodes.forEach(n=>{
   n.kids.forEach(c=>{const x1=LM+n.x,y1=rowY[n.d]+rowH[n.d],x2=LM+c.x,y2=rowY[c.d],ym=y1+GAP/2;
@@ -201,12 +204,15 @@ function chartPage(i){
  svg+="</svg>";
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>世系图 · ${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代起</span>
   显示 <select id="cd">${[2,3,4,5,6,8].map(k=>`<option value="${k}" ${k===CD?"selected":""}>${k} 代</option>`).join("")}</select>
-  <button onclick="location.hash='#/n/${i}'">查看资料</button><button onclick="location.hash='#/t/${i}'">目录式族谱树</button></div>
+  <button onclick="location.hash='#/n/${i}'">查看资料</button><button onclick="location.hash='#/t/${i}'">目录式族谱树</button><button class="pri" id="prn">打印 / 保存为 PDF</button><button id="dsv">下载图片(SVG)</button></div>
+  <div class="printonly" style="text-align:center;font-size:20px;font-weight:700;margin:4px 0">黄氏族谱 · ${esc(p[0])}一支世系图</div>
   <div class="card"><div class="lbl">上溯</div>${A.length?A.map(x=>`<a class="pl" href="#/c/${x}">${esc(people[x][0])}</a><span class="src">(${people[x][1]||"?"}代)</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（没有更上一代的记录）"}</div>
   ${trunc?`<div class="tip">人数太多，只画出前 ${LIM} 人；红色“+数字”表示还有未画出的子女，点那个人再往下看。</div>`:""}
   <div class="tip" id="ci">点图中的名字：选中后可“查看资料”或“以他为根”。可左右拖动／滚动。</div>
   <div class="card" style="overflow:auto;padding:6px" id="cv">${svg}</div>`;
  $("#cd").onchange=e=>{CD=+e.target.value;chartPage(i)};
+ $("#prn").onclick=()=>window.print();
+ $("#dsv").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("#csvg").outerHTML],{type:"image/svg+xml"}));a.download="世系图-"+p[0]+".svg";a.click()};
  const cv=$("#cv");
  cv.querySelectorAll(".cn").forEach(g=>g.onclick=()=>{const id=+g.dataset.id,q=people[id];
   $("#ci").innerHTML=`<b>${esc(q[0])}</b> 第${q[1]||"?"}代·${q[2]}页 · 子女${q[4].length}人 <button onclick="location.hash='#/n/${id}'">查看资料</button>${q[4].length&&id!==i?`<button onclick="location.hash='#/c/${id}'">以他为根</button>`:""}<div class="src">${esc(q[5].slice(0,120))}</div>`});
@@ -215,6 +221,66 @@ function chartPage(i){
  cv.onmousemove=e=>{if(dn)cv.scrollLeft=sl-(e.clientX-sx)};
  cv.scrollLeft=Math.max(0,LM+root.x-cv.clientWidth/2);
  window.scrollTo(0,0);
+}
+
+// ---------- 亲属关系计算 ----------
+const NUM="零一二三四五六七八九十";
+const gx=n=>n<=10?NUM[n]:String(n);
+function upName(d){return d===1?"父亲":d===2?"祖父":d===3?"曾祖父":d===4?"高祖父":`上${gx(d)}代祖先（${gx(d)}世祖）`}
+function downName(d){return d===1?"儿子":d===2?"孙子":d===3?"曾孙":d===4?"玄孙":`下${gx(d)}代后人（${gx(d)}世孙）`}
+function relation(a,b){
+ // a、b 都是 people 下标；返回 {text,path}
+ if(a===b)return{text:"同一个人"};
+ const chain=x=>{const c=[x];let n=0;while(people[c[c.length-1]][3]!=null&&n++<100)c.push(people[c[c.length-1]][3]);return c};
+ const ca=chain(a),cb=chain(b);
+ const sb=new Map(cb.map((x,i)=>[x,i]));
+ let da=-1,db=-1;
+ for(let i=0;i<ca.length;i++)if(sb.has(ca[i])){da=i;db=sb.get(ca[i]);break}
+ if(da<0)return{text:"没有查到共同祖先。可能这两个人所在的支系还没有接上父亲，或不属于同一支。"};
+ const lca=ca[da],nm=x=>people[x][0];
+ let text;
+ if(da===0)text=`${nm(a)} 是 ${nm(b)} 的${upName(db)}（直系，相差 ${db} 代）`;
+ else if(db===0)text=`${nm(a)} 是 ${nm(b)} 的${downName(da)}（直系，相差 ${da} 代）`;
+ else if(da===1&&db===1)text=`${nm(a)} 和 ${nm(b)} 是亲兄弟（同一个父亲 ${nm(lca)}）`;
+ else if(da===db)text=`${nm(a)} 和 ${nm(b)} 是${da===2?"堂兄弟":gx(da-1)+"代堂兄弟（同"+upName(da)+"所出，第"+gx(da-1)+"从兄弟）"}（共同祖先 ${nm(lca)}）`;
+ else{
+  const older=da<db,diff=Math.abs(da-db),mn=Math.min(da,db);
+  const who=older?nm(a):nm(b),other=older?nm(b):nm(a);
+  let term;
+  if(mn===1)term=diff===1?"叔伯":diff===2?"叔伯祖":`叔伯${gx(diff)}世祖`; // 他是对方的父辈兄弟
+  else term=`${mn===2?"堂":gx(mn-1)+"从"}${diff===1?"叔伯":diff===2?"叔伯祖":"祖辈"}`;
+  text=`${who} 是 ${other} 的${term}（辈分相差 ${diff} 代，共同祖先 ${nm(lca)}）`;
+ }
+ return{text,path:{up:ca.slice(0,da+1),down:cb.slice(0,db).reverse()}};
+}
+function relPage(a0,b0){
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>亲属关系计算</b></div>
+ <div class="card"><div class="lbl">第一个人</div><input id="ra" placeholder="输入姓名后从下拉选择" style="width:100%;padding:8px"><select id="ras" size="1" style="width:100%;margin-top:4px;display:none"></select>
+ <div class="lbl" style="margin-top:10px">第二个人</div><input id="rb" placeholder="输入姓名后从下拉选择" style="width:100%;padding:8px"><select id="rbs" size="1" style="width:100%;margin-top:4px;display:none"></select>
+ <p><button class="pri" id="rgo">计算关系</button></p><div id="rres"></div></div>
+ <div class="tip">关系根据后台里的父子关系推算，没接上父亲的人查不到共同祖先；同名的人请看下拉里的代数、父亲和页码来区分。</div>`;
+ const sel={a:a0??null,b:b0??null};
+ const label=i=>{const p=people[i];return `${p[0]} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+people[p[3]][0]:"父：无"} · ${p[2]}页${p[6]?" · 总谱":""}`};
+ const bind=(k,inp,selEl)=>{
+  const upd=()=>{const t=inp.value.trim();if(!t){selEl.style.display="none";return}
+   const m=[];people.forEach((p,i)=>{if(p[0]===t||(t.length>1&&p[0].includes(t)))m.push(i)});
+   m.sort((x,y)=>((people[x][6]?1:0)-(people[y][6]?1:0))||(people[x][0]===t?0:1)-(people[y][0]===t?0:1)||people[x][2]-people[y][2]);
+   selEl.innerHTML=m.slice(0,60).map(i=>`<option value="${i}">${esc(label(i))}</option>`).join("");
+   selEl.size=Math.min(8,Math.max(2,m.length));selEl.style.display=m.length?"":"none";
+   if(m.length){sel[k]=m[0];selEl.value=m[0]}};
+  inp.oninput=upd;selEl.onchange=()=>{sel[k]=+selEl.value;inp.value=people[sel[k]][0]};
+  if(sel[k]!=null){inp.value=people[sel[k]][0]}
+ };
+ bind("a",$("#ra"),$("#ras"));bind("b",$("#rb"),$("#rbs"));
+ $("#rgo").onclick=()=>{
+  if(sel.a==null||sel.b==null){$("#rres").innerHTML='<div class="tip">请先在两个框里各选一个人。</div>';return}
+  const r=relation(sel.a,sel.b);
+  const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
+  let path="";
+  if(r.path){const up=r.path.up,dn=r.path.down;path=`<div class="lbl" style="margin-top:8px">关系路径</div>`+up.map(pl).join(" ← ")+(dn.length?" → "+dn.map(pl).join(" → "):"")}
+  $("#rres").innerHTML=`<div class="card" style="margin:8px 0 0;border-color:#8b2e1f"><b>${esc(r.text)}</b>${path}</div>`;
+ };
+ if(sel.a!=null&&sel.b!=null)$("#rgo").click();
 }
 function more(terms){
  const l=$("#list");
@@ -232,7 +298,7 @@ function home(){
  const b=books[0];
  out.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">${b.title}</h3><div class="src">共 ${b.n} 页 · 已整理人物 ${PCOUNT} 位</div>
  <p>在上面的搜索框输入<b>人名</b>（如“起贤”）可查看这个人的<b>父亲、祖先、子女、兄弟和全部后代</b>；输入<b>地名或其他词</b>（如“新加坡”“印尼”）可全文搜索。</p>
- <p><button onclick="location.hash='#/b/${b.id}/1'">从第 1 页开始阅读原书</button></p></div>`;
+ <p><button onclick="location.hash='#/b/${b.id}/1'">从第 1 页开始阅读原书</button> <button onclick="location.hash='#/rel'">亲属关系计算</button></p></div>`;
 }
 function bodyHTML(t,terms){
  const i=t.indexOf("\n"),f=i<0?t:t.slice(0,i);
@@ -256,6 +322,8 @@ function view(id,p,qs){
 }
 function route(){
  const h=location.hash;
+ const rm=h.match(/^#\/rel(?:\/(\d+))?(?:\/(\d+))?/);
+ if(rm)return relPage(rm[1]!=null?+rm[1]:null,rm[2]!=null?+rm[2]:null);
  const cm=h.match(/^#\/c\/(\d+)/);
  if(cm)return chartPage(+cm[1]);
  const tm=h.match(/^#\/t\/(\d+)/);
