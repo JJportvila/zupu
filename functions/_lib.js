@@ -86,7 +86,10 @@ export async function getSnapshot(env, force = false) {
   const m = Object.fromEntries(meta.map((r) => [r.k, r.v]));
   const none = m.built === undefined;
   const age = Date.now() - Number(m.built || 0);
-  if (none || (m.dirty === "1" && (force || age > 60000))) await rebuildSnapshot(env);
+  if (none || (m.dirty === "1" && (force || age > 60000))) {
+    try { await rebuildSnapshot(env); }
+    catch (e) { if (none) throw e; /* 写入失败（如免费额度用完）时，继续提供上一次的快照 */ }
+  }
   const { results } = await env.DB.prepare("SELECT v FROM snapshot WHERE k LIKE 'people:%' ORDER BY k").all();
   return "[" + results.map((r) => r.v).filter(Boolean).join(",") + "]";
 }
