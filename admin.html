@@ -89,7 +89,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KIND={son:"亲生",adopted:"继子/养子",married:"入赘"};
 const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort","lineage"];
-let P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
+let PICS={},PICOV={},P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
 let S={hd:true,up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
 
 function toast(t,cls){const e=document.createElement("div");e.className="toast "+(cls||"");e.textContent=t;$("#tt").appendChild(e);setTimeout(()=>e.remove(),cls==="err"?5000:2200)}
@@ -139,6 +139,8 @@ async function start(){
  if(!(await loadAll()))return;
  {const dm=location.hash.match(/page=(\d+)/);if(dm){view="page";S.cmp=+dm[1];document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="page"))}}
  try{book=await (await fetch("data/book.json")).json()}catch(e){book=[]}
+ try{PICS=await (await fetch("data/pics.json")).json()}catch(e){PICS={}}
+ try{PICOV=(await (await fetch("/api/overlay")).json()).pics||{}}catch(e){PICOV={}}
  try{const pe=await api("GET","pages");pe.items.forEach(x=>pageEdits.set(x.page,x.text))}catch(e){}
  render();
 }
@@ -369,6 +371,7 @@ async function newPerson(father){
 }
 
 // ---------- 页面对照 ----------
+const hasPic=n=>!!(PICS[n]||PICOV[n]);
 function pageText(n){return pageEdits.has(n)?pageEdits.get(n):(book&&book[n-1]?book[n-1].t:"")}
 function vPage(){
  if(!S.cmp)S.cmp=66;const n=S.cmp;
@@ -377,7 +380,7 @@ function vPage(){
  const vd=L.filter(p=>p.status==="verified").length;
  m.innerHTML=`<div class="split2"><div>${scanHTMLCmp(n)}</div><div>
   <div class="card"><div class="row"><b>第 ${n} 页的人物</b><span class="mut">共 ${L.length} 人，已核对 ${vd} 人</span><span style="flex:1"></span>
-   <button id="vall">本页全部标记已核对</button><button class="pri" id="addp">+ 新增本页人物</button></div>
+   <button data-ed="crop">照片裁切 ↗</button><button id="vall">本页全部标记已核对</button><button class="pri" id="addp">+ 新增本页人物</button></div>
    <details style="margin-top:6px"><summary class="mut">本页 OCR 文字（可复制；要修改请到“页面文字”）</summary><pre class="src">${esc(pageText(n))}</pre></details></div>
   ${L.map(p=>`<div class="pcard ${p.status==="verified"?"vd":""}" data-id="${p.id}">
    <div class="row"><b>#${p.id}</b><span class="mut">第${p.gen??"?"}代 · 父：</span><a class="pl" data-go="${p.id}">${p.father?esc(nameOf(p.father)):"（无）"}</a><button data-chf="${p.id}">改父亲</button><span style="flex:1"></span><label class="mut"><input type="checkbox" data-vd ${p.status==="verified"?"checked":""}> 已核对</label></div>
@@ -398,6 +401,7 @@ function vPage(){
   c.querySelector("[data-go]").onclick=()=>{S.sel=id;S.scanPage=n;view="people";document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="people"));render()};
   c.querySelector("[data-chf]").onclick=()=>{const p=P.get(id);pick({title:"选择父亲",gen:p.gen?p.gen-1:null,exclude:new Set([id]),onPick:fid=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:fid});apply(r);vPage()})})};
  });
+ m.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>window.open("/?v="+Date.now()+"#/book/"+n+"?edit="+b.dataset.ed,"_blank"));
  $("#vall").onclick=()=>guard(async()=>{for(const p of L)if(p.status!=="verified")apply(await api("PATCH","person/"+p.id,{status:"verified"}));toast("本页已全部标记","ok");vPage()});
  $("#addp").onclick=()=>{const nm=prompt("姓名：");if(!nm)return;const g=prompt("第几代？","");pick({title:"选择他的父亲（找不到可取消，之后再接）",gen:g?+g-1:null,onPick:fid=>mk(fid),});
   const mk=fid=>guard(async()=>{const r=await api("POST","person",{name:nm,father_id:fid,generation:g?+g:undefined,page:n});apply(r);vPage()})};
@@ -417,13 +421,17 @@ function vText(){
  if(!S.tp)S.tp=66;const n=S.tp;const m=$("#main");
  m.innerHTML=`<div class="split2"><div>${scanHTMLCmpT(n)}</div><div class="card">
   <div class="mut">这里改的是前台“全文搜索”和阅读页上显示的整页文字。</div>
-  <textarea id="tx" rows="26" style="margin-top:6px">${esc(pageText(n))}</textarea>
-  <div class="row" style="margin-top:8px"><button class="pri" id="stx">保存本页文字</button><button id="rtx">还原为 OCR 原文</button><span class="mut">${pageEdits.has(n)?"（本页有人工修改）":"（OCR 原文）"}</span></div>
+  ${hasPic(n)?`<div class="card" style="border-left:4px solid var(--acc);margin:6px 0"><b>本页有照片</b>
+   <div class="mut">在这里改文字会让照片被隐藏。请用下面的按钮，在阅读器的编辑窗口里改文字、调整照片区域的大小和位置。</div>
+   <div class="row" style="margin-top:6px"><button class="pri" data-ed="txt">带照片编辑文字 ↗</button><button data-ed="crop">调整照片裁切 ↗</button></div></div>`:`<div class="row" style="margin:6px 0"><button data-ed="crop">这页有照片？添加/调整照片区域 ↗</button></div>`}
+  <textarea id="tx" rows="26" style="margin-top:6px" ${hasPic(n)?"readonly":""}>${esc(pageText(n))}</textarea>
+  <div class="row" style="margin-top:8px"><button class="pri" id="stx" ${hasPic(n)?"disabled":""}>保存本页文字</button><button id="rtx">还原为 OCR 原文</button><span class="mut">${pageEdits.has(n)?"（本页有人工修改）":"（OCR 原文）"}</span></div>
   <div class="mut" style="margin-top:8px">已改过的页：${[...pageEdits.keys()].sort((a,b)=>a-b).map(k=>`<a class="pl" data-pg="${k}">${k}</a>`).join("、")||"无"}</div></div></div>`;
  bindHd(m,()=>vText());
  m.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const d=b.dataset.cm;S.tp=Math.min(777,Math.max(1,d==="go"?+m.querySelector("#cmgo").value||1:n+ +d));vText()});
  m.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));vText()});
  m.querySelectorAll("[data-pg]").forEach(a=>a.onclick=()=>{S.tp=+a.dataset.pg;vText()});
+ m.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>window.open("/?v="+Date.now()+"#/book/"+n+"?edit="+b.dataset.ed,"_blank"));
  $("#stx").onclick=()=>guard(async()=>{const t=$("#tx").value;await api("PUT","page/"+n,{text:t});if(book[n-1]&&t===book[n-1].t){pageEdits.delete(n)}else pageEdits.set(n,t);toast("已保存，前台约 1 分钟内更新","ok");vText()});
  $("#rtx").onclick=()=>{if(confirm("还原为 OCR 原文？"))guard(async()=>{await api("PUT","page/"+n,{revert:true});pageEdits.delete(n);vText()})};
 }

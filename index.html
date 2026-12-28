@@ -384,9 +384,9 @@ async function checkAdmin(){
  try{const r=await fetch("/api/admin/me",{credentials:"same-origin"});ISADMIN=r.ok}catch(e){ISADMIN=false}
  return ISADMIN;
 }
-function editPage(n,after){
+function editPage(n,after,startMode){
  const bk=data.book;if(!bk)return;
- let cur=n,mode="txt",boxes=null,sel=0;
+ let cur=n,mode=startMode==="crop"?"crop":"txt",boxes=null,sel=0;
  const m=document.createElement("div");m.className="edm";
  const api=(path,body)=>fetch("/api/admin/"+path,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify(body)}).then(x=>x.json()).catch(()=>({ok:false,error:"网络错误"}));
  const imgUrl=c=>`/api/admin/hd/${c}`,imgFb=c=>`img/book/${String(c).padStart(4,"0")}.jpg`;
@@ -589,7 +589,7 @@ function bookPage(n0){
  $("#bkch").onchange=e=>bkGo(+e.target.value);
  $("#bkan").onchange=e=>localStorage.setItem("bk_anim",e.target.value);$("#bksp").onchange=e=>localStorage.setItem("bk_speed",e.target.value);
  $("#bkaa").onclick=()=>{if(BK.mode!=="txt"){BK.mode="txt";bookPage(BK.n);setTimeout(()=>$("#bkaa").click(),50);return}rsPanel($("#bkaa"),()=>{if(!BK.busy)bkRender(BK.n)})};
- checkAdmin().then(a=>{const b=$("#bked");if(b&&a)b.style.display=""});
+ {const em=location.hash.match(/edit=(\w+)/);checkAdmin().then(a=>{const b=$("#bked");if(b&&a)b.style.display="";if(a&&em&&!window._edOpened){window._edOpened=1;const [L,R]=bkPair(BK.n);editPage(R||L||BK.n,()=>{if(!BK.busy)bkRender(BK.n)},em[1])}})}
  $("#bked").onclick=()=>{const [L,R]=bkPair(BK.n);editPage(R||L||BK.n,()=>{if(!BK.busy)bkRender(BK.n)})};
  $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";bookPage(BK.n)};
  if($("#bkrs"))$("#bkrs").onclick=()=>bkGo(last);
