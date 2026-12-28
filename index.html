@@ -624,14 +624,23 @@ function bkStep(d){const single=BK.single;const [L,R]=bkPair(BK.n);let t;
 let PBP=null;
 function pbp(){if(PBP)return PBP;PBP=new Map();people.forEach((p,i)=>{if(p&&p[2]){let a=PBP.get(p[2]);if(!a)PBP.set(p[2],a=[]);a.push(i)}});return PBP}
 function linkNames(html,n){
- if(!document.body.classList.contains("bookmode"))return html;
  const ids=pbp().get(n)||[];if(!ids.length)return html;
  const m=new Map();
  for(const id of ids){const nm=people[id][0];if(nm.length>=2&&!/氏$/.test(nm)&&!m.has(nm))m.set(nm,id)}
  if(!m.size)return html;
- const names=[...m.keys()].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
- const rx=new RegExp(names.join("|"),"g");
- return html.split(/(<[^>]*>)/).map((seg,i)=>i%2?seg:seg.replace(rx,t=>`<a class="nm" data-i="${m.get(t)}">${t}</a>`)).join("");
+ const re1=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ const pats=[...m.keys()].sort((a,b)=>b.length-a.length).map(nm=>[...nm].map(re1).join("[\u0001\u0002]*"));
+ const rx=new RegExp(pats.join("|")+"|[\u0001\u0002]","g");
+ let on=false; // 搜索高亮 <mark> 可能横跨名字，这里保证标签配对
+ const src=html.replace(/<mark>/g,"\u0001").replace(/<\/mark>/g,"\u0002");
+ return src.split(/(<[^>]*>)/).map((seg,i)=>i%2?seg:seg.replace(rx,t=>{
+  if(t==="\u0001"){on=true;return "<mark>"}
+  if(t==="\u0002"){on=false;return "</mark>"}
+  const id=m.get(t.replace(/[\u0001\u0002]/g,""));
+  let o=(on?"</mark>":"")+`<a class="nm" data-i="${id}">`+(on?"<mark>":"");
+  for(const ch of t){if(ch==="\u0001"){on=true;o+="<mark>"}else if(ch==="\u0002"){on=false;o+="</mark>"}else o+=ch}
+  return o+(on?"</mark>":"")+"</a>"+(on?"<mark>":"");
+ })).join("");
 }
 function pnChip(id,extra){const p=people[id];return `<a class="pcl" data-open="${id}">${esc(p[0])}</a>${extra||""}`}
 function pnSearch(q){
@@ -858,6 +867,7 @@ function view(id,p,qs){
   <div class="viewer"><a href="img/${id}/${String(p).padStart(4,"0")}.jpg" target="_blank"><img src="img/${id}/${String(p).padStart(4,"0")}.jpg" alt="原书扫描页"></a>
   <div class="txt">${pg.t||PICS[p]||PICOV[p]?bodyHTML(pg.t,terms,p):"（本页无文字，可能是图片页）"}</div></div>`;
  window.scrollTo(0,0);
+ out.querySelectorAll(".nm").forEach(a=>{a.title="点击查看这个人的父母、妻子、子女";a.onclick=()=>location.hash="#/n/"+a.dataset.i});
  checkAdmin().then(a=>{const b=$("#vked");if(b&&a){b.style.display="";b.onclick=()=>editPage(p,()=>view(id,p,qs))}});
 }
 
