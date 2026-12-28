@@ -68,7 +68,19 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .flip.bw{transform-origin:right center;animation:bw .65s ease-in-out forwards}
 @keyframes fw{to{transform:rotateY(-180deg)}}@keyframes bw{to{transform:rotateY(180deg)}}
 .bkm{font-size:13px;color:#cdbfa8}
-.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}.bkz{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;font-size:13px;border-radius:14px;background:rgba(42,33,24,.85);color:#fff;border:0}.bkbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bkbox img{max-width:97vw;max-height:97vh}.pic img,.pic1,.prow img{display:block;margin:8px auto;max-width:100%;border:1px solid #e6dccb}.pl2{float:left;margin:2px 12px 6px 0;max-width:45%;border:1px solid #e6dccb}.prow{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.prow img{margin:0}.cap{text-align:center;font-weight:600;margin:6px 0}.para{margin:6px 0;text-indent:2em}.bkt .cap,.bkt .para{white-space:normal}</style>
+.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}.bkz{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;font-size:13px;border-radius:14px;background:rgba(42,33,24,.85);color:#fff;border:0}.bkbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bkbox img{max-width:97vw;max-height:97vh}.pic img,.pic1,.prow img{display:block;margin:8px auto;max-width:100%;border:1px solid #e6dccb}.pl2{float:left;margin:2px 12px 6px 0;max-width:45%;border:1px solid #e6dccb}.prow{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.prow img{margin:0}.cap{text-align:center;font-weight:600;margin:6px 0}.para{margin:6px 0;text-indent:2em}.bkt .cap,.bkt .para{white-space:normal}
+:root{--rfs:1;--rff:"Noto Serif SC","Songti SC","SimSun",serif;--rlh:1.8;--rbg:#fbf7ec;--rfg:#2b2118}
+.bkt{font-size:calc(var(--fs) * var(--rfs))!important;font-family:var(--rff);line-height:var(--rlh);background:var(--rbg)!important;color:var(--rfg)!important}
+.bkt .pf,.bkt .pn{color:var(--rfg);opacity:.55}
+.txt{font-size:calc(16px * var(--rfs));font-family:var(--rff);line-height:var(--rlh);background:var(--rbg);color:var(--rfg)}
+.rset{position:relative}
+.rpan{position:absolute;z-index:30;top:36px;right:0;width:280px;background:#fff;color:#2b2118;border-radius:10px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:left}
+.rpan .rr{display:flex;align-items:center;gap:8px;margin:8px 0}.rpan .rr>b{width:44px;font-size:13px;color:#8a7a68}
+.rpan button{padding:4px 10px;font-size:14px}.rpan button.on{background:#8b2e1f;color:#fff;border-color:#8b2e1f}
+.rpan input[type=range]{flex:1;width:auto}
+.rth{width:38px;height:28px;border-radius:6px;border:2px solid #ccc;cursor:pointer;font-size:12px;padding:0!important}
+.rth.on{border-color:#8b2e1f}
+</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -310,6 +322,38 @@ function relPage(a0,b0){
  if(sel.a!=null&&sel.b!=null)$("#rgo").click();
 }
 
+
+// ---------- 阅读设置：字号 / 字体 / 行距 / 背景 ----------
+const RS_FONTS=[["宋体（默认）",'"Noto Serif SC","Songti SC","SimSun",serif'],["黑体",'"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'],["楷体",'"KaiTi","Kaiti SC","STKaiti","楷体",serif'],["仿宋",'"FangSong","STFangsong","仿宋",serif']];
+const RS_THEMES=[["纸张","#fbf7ec","#2b2118"],["护眼","#cfe6cf","#22331f"],["米黄","#f1e4c3","#3a2b14"],["白色","#ffffff","#111111"],["夜间","#1d1d1f","#c9c9c9"]];
+const RS={get fs(){return +localStorage.getItem("rs_fs")||100},get ff(){return +localStorage.getItem("rs_ff")||0},get lh(){return +localStorage.getItem("rs_lh")||1.8},get th(){return +localStorage.getItem("rs_th")||0}};
+function rsApply(){
+ const r=document.documentElement.style;
+ r.setProperty("--rfs",RS.fs/100);r.setProperty("--rff",RS_FONTS[RS.ff][1]);r.setProperty("--rlh",RS.lh);
+ r.setProperty("--rbg",RS_THEMES[RS.th][1]);r.setProperty("--rfg",RS_THEMES[RS.th][2]);
+}
+function rsSet(k,v){localStorage.setItem("rs_"+k,v);rsApply()}
+function rsPanel(anchor,onChange){
+ const old=document.querySelector(".rpan");if(old){old.remove();return}
+ const p=document.createElement("div");p.className="rpan";
+ const draw=()=>{p.innerHTML=`<div class="rr"><b>字号</b><button data-a="-10">A−</button><input type="range" min="70" max="260" step="10" value="${RS.fs}" data-r="fs"><button data-a="10">A+</button></div>
+  <div class="rr"><b>字体</b>${RS_FONTS.map((f,i)=>`<button class="${RS.ff===i?"on":""}" data-f="${i}">${f[0].slice(0,2)}</button>`).join("")}</div>
+  <div class="rr"><b>行距</b>${[[1.5,"紧"],[1.8,"中"],[2.2,"松"],[2.6,"很松"]].map(o=>`<button class="${RS.lh===o[0]?"on":""}" data-l="${o[0]}">${o[1]}</button>`).join("")}</div>
+  <div class="rr"><b>背景</b>${RS_THEMES.map((t,i)=>`<button class="rth ${RS.th===i?"on":""}" data-t="${i}" style="background:${t[1]};color:${t[2]}">${t[0]}</button>`).join("")}</div>
+  <div class="rr"><span style="font-size:12px;color:#8a7a68">字号 ${RS.fs}% · 设置只保存在你自己的浏览器里</span><button data-reset style="margin-left:auto">恢复默认</button></div>`;
+  p.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{rsSet("fs",Math.max(70,Math.min(260,RS.fs+ +b.dataset.a)));onChange();draw()});
+  p.querySelector("[data-r]").oninput=e=>{rsSet("fs",+e.target.value);onChange()};
+  p.querySelector("[data-r]").onchange=draw;
+  p.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{rsSet("ff",+b.dataset.f);onChange();draw()});
+  p.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{rsSet("lh",+b.dataset.l);onChange();draw()});
+  p.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{rsSet("th",+b.dataset.t);onChange();draw()});
+  p.querySelector("[data-reset]").onclick=()=>{["fs","ff","lh","th"].forEach(k=>localStorage.removeItem("rs_"+k));rsApply();onChange();draw()};
+ };
+ draw();anchor.parentElement.style.position="relative";anchor.parentElement.appendChild(p);
+ setTimeout(()=>{const close=e=>{if(!p.contains(e.target)&&e.target!==anchor){p.remove();document.removeEventListener("mousedown",close)}};document.addEventListener("mousedown",close)},0);
+}
+rsApply();
+
 // ---------- 电子书：双页翻阅 ----------
 const CHAP=[[1,"封面"],[2,"编委与目录"],[38,"概述"],[41,"黄氏之源"],[48,"黄姓世系（总谱）"],[69,"天下黄姓出江夏"],[84,"虎公一至十代"],[91,"石庭世系（正文）"],[776,"编后"]];
 const LAND=new Set([83,88,91]); // 横版（地图等）页，原图是横向的
@@ -391,6 +435,7 @@ function bookPage(n0){
   <select id="bkch">${CHAP.map(c=>`<option value="${c[0]}">${c[1]}（${c[0]}）</option>`).join("")}</select>
   <span class="bkm">翻页效果</span><select id="bkan">${[["flip","仿真翻页"],["slide","左右滑动"],["fade","淡入淡出"],["none","无动画"]].map(o=>`<option value="${o[0]}" ${BKA.a===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
   <select id="bksp">${[[350,"快"],[650,"中"],[1100,"慢"],[1700,"很慢"]].map(o=>`<option value="${o[0]}" ${BKA.sp===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
+  <span class="rset"><button id="bkaa">Aa 阅读设置</button></span>
   <button id="bkmd">${BK.mode==="img"?"切换为电子文字":"切换为原书扫描"}</button>
   ${last>1&&!n0?`<button id="bkrs">继续阅读：第 ${last} 页</button>`:""}
   <button id="bkfs">全屏</button><button onclick="location.hash=''">退出</button></div>
@@ -404,6 +449,7 @@ function bookPage(n0){
  $("#bkrg").onchange=e=>bkGo(+e.target.value);
  $("#bkch").onchange=e=>bkGo(+e.target.value);
  $("#bkan").onchange=e=>localStorage.setItem("bk_anim",e.target.value);$("#bksp").onchange=e=>localStorage.setItem("bk_speed",e.target.value);
+ $("#bkaa").onclick=()=>{if(BK.mode!=="txt"){BK.mode="txt";bookPage(BK.n);setTimeout(()=>$("#bkaa").click(),50);return}rsPanel($("#bkaa"),()=>{if(!BK.busy)bkRender(BK.n)})};
  $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";bookPage(BK.n)};
  if($("#bkrs"))$("#bkrs").onclick=()=>bkGo(last);
  $("#bkfs").onclick=()=>{const el=document.documentElement;document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
@@ -481,7 +527,7 @@ function view(id,p,qs){
   <button onclick="location.hash='#/b/${id}/${p-1}'">‹ 上一页</button>
   <b>${b.title} 第 ${p} / ${b.n} 页</b>
   <button onclick="location.hash='#/b/${id}/${p+1}'">下一页 ›</button>
-  跳到 <input id="jp" type="number" min="1" max="${b.n}" value="${p}"><button onclick="location.hash='#/b/${id}/'+$('#jp').value">前往</button> ${rep}</div>
+  <button onclick="rsSet('fs',Math.max(70,RS.fs-10));">A−</button><button onclick="rsSet('fs',Math.min(260,RS.fs+10));">A+</button> 跳到 <input id="jp" type="number" min="1" max="${b.n}" value="${p}"><button onclick="location.hash='#/b/${id}/'+$('#jp').value">前往</button> ${rep}</div>
   <div class="viewer"><a href="img/${id}/${String(p).padStart(4,"0")}.jpg" target="_blank"><img src="img/${id}/${String(p).padStart(4,"0")}.jpg" alt="原书扫描页"></a>
   <div class="txt">${pg.t||PICS[p]?bodyHTML(pg.t,terms,p):"（本页无文字，可能是图片页）"}</div></div>`;
  window.scrollTo(0,0);
