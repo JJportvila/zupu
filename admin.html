@@ -89,7 +89,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const KIND={son:"亲生",adopted:"继子/养子",married:"入赘"};
+const KIND={son:"亲生",adopted:"继子/养子",married:"入赘",daughter:"女儿"};
 const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort","lineage"];
 let X=new Map(),PICS={},PICOV={},P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
 let S={hd:true,up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
@@ -503,7 +503,7 @@ async function vSet(){
 // ---------- 核对与检查：进度 / 数据检查 / 疑似重复 ----------
 function setView(v){view=v;document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===v));render()}
 function openPerson(id){S.sel=id;S.scanPage=null;setView("people")}
-const STP=()=>[...P.values()].filter(p=>p.lineage!=="总谱");
+const STP=()=>[...P.values()].filter(p=>p.lineage!=="总谱"&&p.kind!=="daughter");
 function vQA(){
  if(!S.qa)S.qa="prog";
  const m=$("#main");
