@@ -39,7 +39,7 @@ a.pl{color:var(--acc);text-decoration:none;border-bottom:1px dotted var(--acc)}
 ul.tree,ul.tree ul{list-style:none;padding-left:18px;border-left:1px solid var(--line)}
 ul.tree{border:0;padding-left:0}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
-</style>
+li.tn{margin:3px 0}.tg{display:inline-block;width:18px;color:#8b2e1f;user-select:none}.rt{font-size:12px;margin-left:6px}</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -127,13 +127,38 @@ function person(i){
  const sib=p[3]!=null?people[p[3]][4].filter(x=>x!==i):[];
  const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
-  <button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
+  <button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
   <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}</div>
   <div class="card"><div class="lbl">祖先（从上到下）</div>${A.length?A.map(x=>`${pl(x)}<span class="src">（${people[x][1]||"?"}代）</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（未能自动识别父系，可看上面的书中记载或原书页）"}</div>
   <div class="card"><div class="lbl">子女（${p[4].length}）</div>${p[4].length?p[4].map(pl).join("、"):"无记录，或下一代未能识别"}</div>
   ${sib.length?`<div class="card"><div class="lbl">兄弟（${sib.length}）</div>${sib.map(pl).join("、")}</div>`:""}
   ${p[4].length?`<div class="card"><div class="lbl">后代（共 ${dcount(i)} 人）</div><ul class="tree">${tree(i,0)}</ul></div>`:""}
   <div class="tip">谱系关系由程序根据书中文字自动整理，同名同辈的人较多时可能连错或遗漏，请以书中记载和原书页为准。</div>`;
+ window.scrollTo(0,0);
+}
+
+function tnode(i,open){
+ const p=people[i],n=p[4].length;
+ const li=document.createElement("li");li.className="tn";
+ li.innerHTML=`<span class="tg">${n?"▸":"·"}</span><a class="pl" href="#/n/${i}">${esc(p[0])}</a><span class="src"> 第${p[1]||"?"}代·${p[2]}页${n?" · 子女"+n+"人":""}</span>${n?` <a class="pl rt" href="#/t/${i}">以此为根</a>`:""}`;
+ if(n){
+  const ul=document.createElement("ul");ul.className="tree";ul.style.display="none";li.appendChild(ul);
+  const tg=li.querySelector(".tg");tg.style.cursor="pointer";
+  const tog=()=>{if(!ul.childElementCount)p[4].forEach(c=>ul.appendChild(tnode(c)));const o=ul.style.display==="none";ul.style.display=o?"":"none";tg.textContent=o?"▾":"▸"};
+  tg.onclick=tog;li.tog=tog;
+  if(open)tog();
+ }
+ return li;
+}
+function treePage(i){
+ const p=people[i];if(!p)return home();
+ const A=anc(i);
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>族谱树 · ${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代</span>
+  <button onclick="location.hash='#/n/${i}'">查看资料</button><button id="ex">全部展开（≤3层）</button></div>
+  <div class="card"><div class="lbl">上溯</div>${A.length?A.map(x=>`<a class="pl" href="#/t/${x}">${esc(people[x][0])}</a><span class="src">(${people[x][1]||"?"}代)</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（没有更上一代的记录）"}</div>
+  <div class="card"><div class="lbl">后代（点 ▸ 展开，点名字看资料）</div><ul class="tree" id="troot"></ul></div>`;
+ const r=tnode(i,true);$("#troot").appendChild(r);
+ $("#ex").onclick=()=>{const go=(li,d)=>{if(d>3||!li.tog)return;const ul=li.querySelector(":scope>ul");if(ul.style.display==="none")li.tog();[...ul.children].forEach(c=>go(c,d+1))};go(r,0)};
  window.scrollTo(0,0);
 }
 function more(terms){
@@ -171,6 +196,8 @@ function view(id,p,qs){
 }
 function route(){
  const h=location.hash;
+ const tm=h.match(/^#\/t\/(\d+)/);
+ if(tm)return treePage(+tm[1]);
  const pm=h.match(/^#\/n\/(\d+)/);
  if(pm)return person(+pm[1]);
  const m=h.match(/^#\/b\/(\w+)\/(\d*)(?:\?q=(.*))?$/);
