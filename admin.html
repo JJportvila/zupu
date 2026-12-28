@@ -644,11 +644,11 @@ async function vMem(){
  const m=$("#main");m.innerHTML='<div class="card">加载中…</div>';
  await guard(async()=>{
   const r=await api("GET","members");const L=r.items;const ST={pending:"待审核",active:"正常",banned:"已停用"};
-  m.innerHTML=`<div class="card"><b>注册会员</b> <span class="mut">共 ${L.length} 人。会员审核通过后才能登录，可以查看在世族人的生日和照片、提交补充资料。</span></div>
+  m.innerHTML=`<div class="card"><b>注册会员</b> <span class="mut">共 ${L.length} 人。会员注册后立即生效、无需审核；只有会员提交的修改（补充资料、照片）要在“待审核”里通过才生效。这里可以停用或删除账号。</span></div>
   <div class="card"><table><tr><th>姓名</th><th>邮箱 / 电话</th><th>自称是谁</th><th>留言</th><th>状态</th><th></th></tr>${L.map(x=>`<tr data-id="${x.id}"><td>${esc(x.name)}</td><td>${esc(x.email)}<div class="mut">${esc(x.phone||"")}</div></td>
    <td>${x.person_id?`<a class="pl" data-op="${x.person_id}">${esc(x.pname||"#"+x.person_id)}</a><span class="mut"> 第${x.pgen??"?"}代</span>`:'<span class="mut">未选</span>'}</td><td class="mut">${esc(x.note||"")}</td>
    <td><span class="tag ${x.status==="active"?"ok":x.status==="banned"?"bad":""}">${ST[x.status]}</span><div class="mut">${esc((x.last_login||"").slice(0,10))}</div></td>
-   <td>${x.status!=="active"?'<button class="pri" data-st="active">通过</button>':'<button data-st="banned">停用</button>'} <button class="dng" data-del>删除</button></td></tr>`).join("")}</table></div>`;
+   <td>${x.status!=="active"?'<button class="pri" data-st="active">恢复</button>':'<button data-st="banned">停用</button>'} <button class="dng" data-del>删除</button></td></tr>`).join("")}</table></div>`;
   m.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>openPerson(+b.dataset.op));
   m.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>guard(async()=>{await api("PATCH","member/"+b.closest("tr").dataset.id,{status:b.dataset.st});vMem()}));
   m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("删除这个会员账号？"))guard(async()=>{await api("DELETE","member/"+b.closest("tr").dataset.id);vMem()})});

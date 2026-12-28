@@ -901,7 +901,7 @@ function extraBlock(i){
 function authPage(mode){
  const reg=mode==="join";
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${reg?"注册会员":"会员登录"}</b></div>
- <div class="card fm">${reg?`<p>会员需要管理员审核通过。会员可以查看在世族人的生日和照片，并向管理员提交补充资料（生辰、卒日、葬地、照片）。</p>
+ <div class="card fm">${reg?`<p>注册后立即可用，无需审核。会员可以查看在世族人的生日和照片；想修改或补充资料（生辰、卒日、葬地、照片）时，提交后需要管理员审核才会生效。</p>
   <label>真实姓名</label><input type="text" id="rn" maxlength="20">
   <label>邮箱（用来登录）</label><input type="email" id="re">
   <label>密码（至少 8 位）</label><input type="password" id="rp">
@@ -920,7 +920,7 @@ function authPage(mode){
   const r=reg?await mapi("register","POST",{name:$("#rn").value,email:$("#re").value,password:$("#rp").value,phone:$("#rt").value,person_id:pick,note:$("#rm").value}):await mapi("login","POST",{email:$("#le").value,password:$("#lp").value});
   $("#sbm").disabled=false;
   if(!r.ok){m.className="err";m.textContent=r.error||"失败";return}
-  if(reg){m.className="ok";m.textContent=r.message}else{await loadMember();location.hash=""}
+  await loadMember();m.className="ok";m.textContent=r.message||"";location.hash=""
  };
 }
 async function minePage(){

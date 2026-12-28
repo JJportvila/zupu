@@ -37,10 +37,13 @@ export async function onRequest({ request, env, params }) {
       const dup = await env.DB.prepare("SELECT id FROM members WHERE email=?").bind(email).first();
       if (dup) { await bump(env, ip, "reg:"); return err("这个邮箱已经注册过了"); }
       const { hash, salt } = await hashPassword(pw);
-      await env.DB.prepare("INSERT INTO members(email,name,phone,pw_hash,salt,status,person_id,note,created_at) VALUES(?,?,?,?,?,'pending',?,?,?)")
-        .bind(email, name, String(b.phone || "").slice(0, 30), hash, salt, person, String(b.note || "").slice(0, 300), now()).run();
+      const ins = await env.DB.prepare("INSERT INTO members(email,name,phone,pw_hash,salt,status,person_id,note,created_at,last_login) VALUES(?,?,?,?,?,'active',?,?,?,?)")
+        .bind(email, name, String(b.phone || "").slice(0, 30), hash, salt, person, String(b.note || "").slice(0, 300), now(), now()).run();
       await bump(env, ip, "reg:");
-      return json({ ok: true, message: "注册成功，等待管理员审核通过后即可使用会员功能。" });
+      // 注册即生效并自动登录；只有“修改资料”才需要管理员审核
+      const c = await makeMemberCookie(env, ins.meta.last_row_id);
+      return json({ ok: true, name, token: c, expires_days: 30, message: "注册成功，已自动登录。你提交的补充资料会由管理员审核后生效。" }, 200,
+        { "Set-Cookie": `zm=${c}; Path=/; Max-Age=${30 * 86400}; HttpOnly; Secure; SameSite=Lax` });
     }
     // ---- 登录 ----
     if (a === "login" && method === "POST") {
