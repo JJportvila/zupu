@@ -125,7 +125,7 @@ async function init(){
  try{PICS=await (await fetch("data/pics.json")).json()}catch(e){}
  // 后台修改：人工校对的页面文字 + 站点设置
  try{const ov=await (await fetch("/api/overlay")).json();
-  for(const b of books)for(const pg of data[b.id])if(ov.edits[pg.p]!==undefined){pg.t=ov.edits[pg.p];pg.ed=1}
+  for(const b of books)for(const pg of data[b.id])if(ov.edits[pg.p]!==undefined){const e=ov.edits[pg.p];pg.ed=1;if(MK.test(e)||/【图\d+】/.test(e)){pg.raw=e;pg.t=stripMk(e)}else pg.t=e}
   if(ov.reportEmail)REPORT="mailto:"+ov.reportEmail;}catch(e){}
  route();
 }
@@ -378,18 +378,18 @@ function editPage(n,after){
   const pg=bk[cur-1];
   m.innerHTML=`<div class="edb"><div class="ehd"><b>编辑第 ${cur} 页文字</b>
    <button data-d="-1">‹ 上一页</button><button data-d="1">下一页 ›</button>
-   <span style="color:#8a7a68;font-size:13px">${pg.ed?"本页有人工修改":"OCR 原文"}${PICS[cur]&&!pg.ed?"　· 本页有照片，保存文字后本页将改为纯文字显示（照片会隐藏）":""}</span>
+   <span style="color:#8a7a68;font-size:13px">${pg.ed?"本页有人工修改":"OCR 原文"}${PICS[cur]?"　· 本页有照片，用【图1】【图2】标记，保留、移动这些标记行就保留照片位置；删掉则照片隐藏":""}</span>
    <span style="flex:1"></span><a href="/admin#page=${cur}" target="_blank" style="font-size:13px">在后台详细编辑（含人物）↗</a>
    <button id="edrv">还原为 OCR 原文</button><button id="edsv" class="pri">保存</button><button id="edcl">关闭</button></div>
    <div class="ebd"><div class="esc"><img src="/api/admin/hd/${cur}" onerror="this.src='img/book/${String(cur).padStart(4,"0")}.jpg'"></div>
-   <textarea id="edtx" spellcheck="false">${esc(pg.t)}</textarea></div></div>`;
+   <textarea id="edtx" spellcheck="false">${esc(PICS[cur]?(pg.ed&&pg.raw?pg.raw:(pg.ed?pg.t:picLines(cur))):pg.t)}</textarea></div></div>`;
   m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cur=Math.max(1,Math.min(777,cur+ +b.dataset.d));draw()});
   m.querySelector("#edcl").onclick=()=>{m.remove();if(after)after()};
   m.querySelector("#edsv").onclick=async()=>{
    const t=m.querySelector("#edtx").value;
    const r=await fetch("/api/admin/page/"+cur,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify({text:t})}).then(x=>x.json()).catch(()=>({ok:false,error:"网络错误"}));
    if(!r.ok){alert("保存失败："+(r.error||"未知错误"));return}
-   pg.t=t;pg.ed=1;if(after)after();draw();
+   if(/【图\d+】/.test(t)){pg.raw=t;pg.t=stripMk(t)}else{pg.raw=undefined;pg.t=t}pg.ed=1;if(after)after();draw();
    const b=m.querySelector("#edsv");b.textContent="已保存 ✓";setTimeout(()=>{const x=m.querySelector("#edsv");if(x)x.textContent="保存"},1500);
   };
   m.querySelector("#edrv").onclick=async()=>{
@@ -397,7 +397,7 @@ function editPage(n,after){
    const r=await fetch("/api/admin/page/"+cur,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify({revert:true})}).then(x=>x.json()).catch(()=>({ok:false}));
    if(!r.ok){alert("还原失败");return}
    try{const fresh=await (await fetch("data/book.json?v="+Date.now())).json();pg.t=fresh[cur-1].t}catch(e){}
-   pg.ed=0;if(after)after();draw();
+   pg.ed=0;pg.raw=undefined;if(after)after();draw();
   };
  };
  draw();document.body.appendChild(m);
@@ -552,10 +552,28 @@ function splitPage(t){
  else if(lines.length>1&&/(派下|派系)\s*$/.test(f)){head=f;lines.shift()}
  return{head,body:lines.join("\n"),folio};
 }
-function picHTML(n,terms){
+
+const MK=/^\s*【图(\d+)】\s*$/;
+function picImgs(n){return PICS[n]?PICS[n].b.filter(b=>b.i!==undefined):[]}
+function picLines(n){ // 把带照片的页转成可编辑文字：照片用【图N】标记
+ let k=0;return PICS[n].b.map(b=>b.i!==undefined?`【图${++k}】`:b.t).join("\n");
+}
+function rawToBlocks(n,raw){
+ const imgs=picImgs(n),L=raw.split("\n").map(x=>x.trim()).filter(x=>x!=="");
+ const out=[];let lastY=null,prevMarker=false;
+ L.forEach((ln,i)=>{
+  const m=ln.match(MK);
+  if(m&&imgs[+m[1]-1]){const im=imgs[+m[1]-1];const y=prevMarker&&lastY!=null?lastY:im.y;out.push({...im,y});lastY=y;prevMarker=true;return}
+  out.push({t:ln,y:i===0?0.04:(i===L.length-1&&/^[—\-\s\d]{1,6}$/.test(ln)?0.99:(prevMarker&&lastY!=null?lastY:0.5))});
+  prevMarker=false;
+ });
+ return out;
+}
+const stripMk=t=>t.replace(/^\s*【图\d+】\s*\n?/gm,"");
+function picHTML(n,terms,over){
  const m=PICS[n];if(!m)return null;
- if(m.full)return `<div class="pic"><img src="${m.b[0].i}" alt="第${n}页图片"></div>`;
- const B=m.b.slice();let head="",folio="";
+ if(m.full&&!over)return `<div class="pic"><img src="${m.b[0].i}" alt="第${n}页图片"></div>`;
+ const B=over||m.b.slice();let head="",folio="";
  if(B.length&&B[0].t!==undefined&&B[0].y<0.075)head=B.shift().t;
  if(B.length&&B[B.length-1].t!==undefined&&B[B.length-1].y>0.92&&/^[—\-\s\d]{1,6}$/.test(B[B.length-1].t))folio=B.pop().t.replace(/[—\-\s]/g,"");
  let h=head?`<div class="ph">${hl(head,terms)}</div>`:"";
@@ -573,7 +591,7 @@ function picHTML(n,terms){
  return h+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"");
 }
 function bodyHTML(t,terms,n){
- if(n&&PICS[n]&&!(data.book&&data.book[n-1]&&data.book[n-1].ed)){const r=picHTML(n,terms);if(r)return r}
+ if(n&&PICS[n]){const pg=data.book&&data.book[n-1];if(!(pg&&pg.ed)){const r=picHTML(n,terms);if(r)return r}else if(pg.raw){const r=picHTML(n,terms,rawToBlocks(n,pg.raw));if(r)return r}}
  const {head,body,folio}=splitPage(t);
  return (head?`<div class="ph">${hl(head,terms)}</div>`:"")+hl(body,terms)+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"");
 }
