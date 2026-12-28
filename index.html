@@ -39,7 +39,7 @@ a.pl{color:var(--acc);text-decoration:none;border-bottom:1px dotted var(--acc)}
 ul.tree,ul.tree ul{list-style:none;padding-left:18px;border-left:1px solid var(--line)}
 ul.tree{border:0;padding-left:0}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
-li.tn{margin:3px 0}.tg{display:inline-block;width:18px;color:#8b2e1f;user-select:none}.rt{font-size:12px;margin-left:6px}</style>
+li.tn{margin:3px 0}.tg{display:inline-block;width:18px;color:#8b2e1f;user-select:none}.rt{font-size:12px;margin-left:6px}.ph{font-weight:600;padding-bottom:5px;margin-bottom:12px;border-bottom:3px double #2b2118}</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -234,6 +234,11 @@ function home(){
  <p>在上面的搜索框输入<b>人名</b>（如“起贤”）可查看这个人的<b>父亲、祖先、子女、兄弟和全部后代</b>；输入<b>地名或其他词</b>（如“新加坡”“印尼”）可全文搜索。</p>
  <p><button onclick="location.hash='#/b/${b.id}/1'">从第 1 页开始阅读原书</button></p></div>`;
 }
+function bodyHTML(t,terms){
+ const i=t.indexOf("\n"),f=i<0?t:t.slice(0,i);
+ if(i>0&&/派下\s*$/.test(f))return `<div class="ph">${hl(f,terms)}</div>`+hl(t.slice(i+1),terms);
+ return hl(t,terms);
+}
 function view(id,p,qs){
  const b=books.find(x=>x.id===id);if(!b)return home();
  p=Math.min(Math.max(1,p),b.n);
@@ -246,7 +251,7 @@ function view(id,p,qs){
   <button onclick="location.hash='#/b/${id}/${p+1}'">下一页 ›</button>
   跳到 <input id="jp" type="number" min="1" max="${b.n}" value="${p}"><button onclick="location.hash='#/b/${id}/'+$('#jp').value">前往</button> ${rep}</div>
   <div class="viewer"><a href="img/${id}/${String(p).padStart(4,"0")}.jpg" target="_blank"><img src="img/${id}/${String(p).padStart(4,"0")}.jpg" alt="原书扫描页"></a>
-  <div class="txt">${pg.t?hl(pg.t,terms):"（本页无文字，可能是图片页）"}</div></div>`;
+  <div class="txt">${pg.t?bodyHTML(pg.t,terms):"（本页无文字，可能是图片页）"}</div></div>`;
  window.scrollTo(0,0);
 }
 function route(){
