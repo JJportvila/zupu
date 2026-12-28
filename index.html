@@ -295,6 +295,21 @@ const NUM="零一二三四五六七八九十";
 const gx=n=>n<=10?NUM[n]:String(n);
 function upName(d){return d===1?"父亲":d===2?"祖父":d===3?"曾祖父":d===4?"高祖父":`上${gx(d)}代祖先（${gx(d)}世祖）`}
 function downName(d){return d===1?"儿子":d===2?"孙子":d===3?"曾孙":d===4?"玄孙":`下${gx(d)}代后人（${gx(d)}世孙）`}
+// 五服：从 a 的角度，为 b 服什么丧服。da/db = a、b 各自到共同祖先的代数
+function wufu(da,db){
+ const MX=Math.max(da,db);
+ const G={zc:["斩衰","三年"],zq:["齐衰","一年（期年）"],zq5:["齐衰","五个月"],zq3:["齐衰","三个月"],dg:["大功","九个月"],xg:["小功","五个月"],sm:["缌麻","三个月"]};
+ let g;
+ if(db===0){g=da===1?G.zc:da===2?G.zq:da===3?G.zq5:da===4?G.zq3:null}        // 为祖先服
+ else if(da===0){g=db===1?G.zq:db===2?G.dg:db<=4?G.sm:null}                    // 为子孙服
+ else if(MX>4)g=null;
+ else if(da===1&&db===1)g=G.zq;
+ else if(da+db===3)g=G.zq;
+ else if(da===2&&db===2)g=G.dg;
+ else if((da===3&&db<=3)||(db===3&&da<=3))g=G.xg;
+ else g=G.sm;
+ return g?{name:g[0],time:g[1],inside:true}:{name:"无服",time:"",inside:false};
+}
 function relation(a,b){
  // a、b 都是 people 下标；返回 {text,path}
  if(a===b)return{text:"同一个人"};
@@ -319,14 +334,14 @@ function relation(a,b){
   text=`${who} 是 ${other} 的${term}（辈分相差 ${diff} 代，共同祖先 ${nm(lca)}）`;
  }
  if(people[a][7]||people[b][7])text=text.replace("亲兄弟","亲兄弟姐妹").replace("堂兄弟","堂兄弟姐妹").replace(/叔伯(?!祖|\S*世祖)/g,"叔伯姑");
- return{text,path:{up:ca.slice(0,da+1),down:cb.slice(0,db).reverse()}};
+ return{text,fu:wufu(da,db),da,db,path:{up:ca.slice(0,da+1),down:cb.slice(0,db).reverse()}};
 }
 function relPage(a0,b0){
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>亲属关系计算</b></div>
  <div class="card"><div class="lbl">第一个人</div><input id="ra" placeholder="输入姓名后从下拉选择" style="width:100%;padding:8px"><select id="ras" size="1" style="width:100%;margin-top:4px;display:none"></select>
  <div class="lbl" style="margin-top:10px">第二个人</div><input id="rb" placeholder="输入姓名后从下拉选择" style="width:100%;padding:8px"><select id="rbs" size="1" style="width:100%;margin-top:4px;display:none"></select>
  <p><button class="pri" id="rgo">计算关系</button></p><div id="rres"></div></div>
- <div class="tip">关系根据后台里的父子关系推算，没接上父亲的人查不到共同祖先；同名的人请看下拉里的代数、父亲和页码来区分。</div>`;
+ <div class="tip"><b>五服</b>：从共同祖先往下数，同一个高祖（4 代）以内的族人为五服内，依次是斩衰、齐衰、大功、小功、缌麻；超过 4 代为“出五服”，虽同宗但无丧服。<br>关系根据后台里的父子关系推算，没接上父亲的人查不到共同祖先；同名的人请看下拉里的代数、父亲和页码来区分。</div>`;
  const sel={a:a0??null,b:b0??null};
  const label=i=>{const p=people[i];return `${p[0]} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+people[p[3]][0]:"父：无"} · ${p[2]}页${p[6]?" · 总谱":""}`};
  const bind=(k,inp,selEl)=>{
@@ -350,7 +365,11 @@ function relPage(a0,b0){
   const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
   let path="";
   if(r.path){const up=r.path.up,dn=r.path.down;path=`<div class="lbl" style="margin-top:8px">关系路径</div>`+up.map(pl).join(" ← ")+(dn.length?" → "+dn.map(pl).join(" → "):"")}
-  $("#rres").innerHTML=`<div class="card" style="margin:8px 0 0;border-color:#8b2e1f"><b>${esc(r.text)}</b>${path}</div>`;
+  let fu="";
+  if(r.fu){const f=r.fu,a=people[sel.a][0],b=people[sel.b][0];
+   fu=`<div class="lbl" style="margin-top:10px">五服</div><div><b>${f.inside?"在五服之内":"已出五服（同宗，无丧服）"}</b>：${esc(a)} 为 ${esc(b)} ${f.inside?`服<b>${f.name}</b>（${f.time}）`:"无服"}。</div>
+   <div class="src" style="margin-top:4px">两人到共同祖先 ${esc(people[r.path.up[r.path.up.length-1]][0])} 分别隔 ${r.da} 代和 ${r.db} 代；同一个高祖（往上 4 代）以内算五服。女子出嫁后通常再降一等；过继、承重等特殊情况按各地族规，这里按一般规则推算。</div>`}
+  $("#rres").innerHTML=`<div class="card" style="margin:8px 0 0;border-color:#8b2e1f"><b>${esc(r.text)}</b>${path}${fu}</div>`;
  };
  if(sel.a!=null&&sel.b!=null)$("#rgo").click();
 }
