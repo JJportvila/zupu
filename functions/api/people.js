@@ -6,7 +6,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const key = new Request(new URL("/api/people", request.url).toString());
   const hit = await cache.match(key);
   if (hit) return hit;
-  const body = await getSnapshot(env, false);
+  let body;
+  try { body = await getSnapshot(env, false); } catch (e) { return new Response('ERR ' + (e && e.message) + ' ' + (e && e.stack || '').slice(0, 600), { status: 500 }); }
   const res = new Response(body, {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" },
   });
