@@ -10,3 +10,7 @@ database_id = "38adf9ac-eb12-4bfa-abdc-1a21a3925813"
 [[r2_buckets]]
 binding = "HD"
 bucket_name = "zupu-hd"
+
+[[r2_buckets]]
+binding = "PH"
+bucket_name = "zupu-photos"

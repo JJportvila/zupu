@@ -82,3 +82,72 @@ export async function getSettings(env) {
   const { results } = await env.DB.prepare("SELECT key,value FROM settings").all();
   return Object.fromEntries(results.map((r) => [r.key, r.value]));
 }
+
+// ================= 会员 =================
+const hexOf = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+export async function hashPassword(pw, saltHex) {
+  const salt = saltHex ? new Uint8Array(saltHex.match(/../g).map((h) => parseInt(h, 16))) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256);
+  return { hash: hexOf(bits), salt: hexOf(salt) };
+}
+
+async function sign(env, msg) {
+  return hex(await crypto.subtle.sign("HMAC", await hmacKey(env.SESSION_SECRET), enc.encode(msg)));
+}
+
+export async function makeMemberCookie(env, id, days = 30) {
+  const exp = Date.now() + days * 86400000;
+  return `${id}.${exp}.${await sign(env, `m.${id}.${exp}`)}`;
+}
+
+// 返回当前登录的、已通过审核的会员；没有则 null
+export async function getMember(request, env) {
+  if (!env.SESSION_SECRET) return null;
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)zm=(\d+)\.(\d+)\.([0-9a-f]+)/);
+  if (!m || Number(m[2]) < Date.now()) return null;
+  if (!timingEqual(await sign(env, `m.${m[1]}.${m[2]}`), m[3])) return null;
+  const row = await env.DB.prepare("SELECT id,email,name,status,person_id FROM members WHERE id=?").bind(+m[1]).first();
+  return row && row.status === "active" ? row : null;
+}
+
+// 管理员或已审核会员
+export async function isPrivileged(request, env) {
+  return (await checkSession(request, env)) || !!(await getMember(request, env));
+}
+
+// 在世或未知的人：生日和照片只给会员看
+export function isRestricted(x) {
+  if (!x) return true;
+  if (x.privacy === "public") return false;
+  if (x.privacy === "members") return true;
+  if (x.dsolar || x.dlunar) return false;
+  const y = parseInt(x.bsolar, 10);
+  if (y && y < 1920) return false;
+  return true;
+}
+
+export const DATE_RX = /^\d{4}(-\d{1,2}(-\d{1,2})?)?$/;
+export const LUNAR_RX = /^\d{1,2}-\d{1,2}$/;
+export function cleanExtra(b) {
+  const o = {};
+  const take = (k, rx, max) => {
+    if (b[k] === undefined) return;
+    const v = String(b[k]).trim().slice(0, max);
+    if (v && rx && !rx.test(v)) throw new Error(`${k} 格式不对`);
+    o[k] = v;
+  };
+  take("bsolar", DATE_RX, 10); take("dsolar", DATE_RX, 10);
+  take("blunar", LUNAR_RX, 5); take("dlunar", LUNAR_RX, 5);
+  take("burial", null, 120);
+  if (b.privacy !== undefined) { if (!["", "public", "members"].includes(b.privacy)) throw new Error("privacy 不对"); o.privacy = b.privacy; }
+  return o;
+}
+
+export async function saveExtra(env, personId, o) {
+  const cur = (await env.DB.prepare("SELECT * FROM person_extra WHERE person_id=?").bind(personId).first()) || {};
+  const m = { bsolar: "", blunar: "", dsolar: "", dlunar: "", burial: "", photo: 0, privacy: "", ...cur, ...o };
+  await env.DB.prepare("INSERT OR REPLACE INTO person_extra(person_id,bsolar,blunar,dsolar,dlunar,burial,photo,privacy,updated_at) VALUES(?,?,?,?,?,?,?,?,?)")
+    .bind(personId, m.bsolar, m.blunar, m.dsolar, m.dlunar, m.burial, m.photo, m.privacy, new Date().toISOString()).run();
+}

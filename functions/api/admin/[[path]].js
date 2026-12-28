@@ -1,4 +1,4 @@
-import { json, err, checkSession, rowArr, markDirty, getSnapshot, getSettings } from "../../_lib.js";
+import { json, err, checkSession, rowArr, markDirty, getSnapshot, getSettings, cleanExtra, saveExtra } from "../../_lib.js";
 
 const TEXT_FIELDS = { name: 40, courtesy: 40, alias: 60, gender: 4, lineage: 10, spouses: 400, born: 60, died: 60, residence: 120, notes: 4000, source_text: 6000 };
 const KINDS = ["son", "adopted", "married"];
@@ -97,10 +97,97 @@ export async function onRequest({ request, env, params }) {
   const path = params.path || [];
   const [a, b] = path;
   let body = {};
-  if (method !== "GET" && method !== "DELETE") {
+  if (method !== "GET" && method !== "DELETE" && a !== "photo") {
     try { body = await request.json(); } catch (e) { return err("请求内容不是 JSON"); }
   }
   try {
+    // ---------- 纪念日 / 葬地 / 照片 ----------
+    if (a === "extras" && method === "GET") {
+      const { results } = await env.DB.prepare("SELECT * FROM person_extra").all();
+      return json({ ok: true, items: results });
+    }
+    if (a === "extra" && b && method === "PUT") {
+      const id = parseInt(b, 10);
+      if (!(await getP(env, id))) return err("找不到这个人", 404);
+      await saveExtra(env, id, cleanExtra(body));
+      return json({ ok: true, extra: await env.DB.prepare("SELECT * FROM person_extra WHERE person_id=?").bind(id).first() });
+    }
+    if (a === "photo" && b && method === "POST") {
+      const id = parseInt(b, 10);
+      if (!(await getP(env, id))) return err("找不到这个人", 404);
+      const buf = await request.arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      if (buf.byteLength < 500 || buf.byteLength > 3 * 1024 * 1024 || !(u8[0] === 0xff && u8[1] === 0xd8)) return err("需要 3MB 以内的 JPEG 照片");
+      await env.PH.put(`p/${id}.jpg`, buf, { httpMetadata: { contentType: "image/jpeg" } });
+      await saveExtra(env, id, { photo: 1 });
+      return json({ ok: true });
+    }
+    if (a === "photo" && b && method === "DELETE") {
+      const id = parseInt(b, 10);
+      await env.PH.delete(`p/${id}.jpg`);
+      await saveExtra(env, id, { photo: 0 });
+      return json({ ok: true });
+    }
+    // ---------- 会员 ----------
+    if (a === "members" && method === "GET") {
+      const { results } = await env.DB.prepare("SELECT m.id,m.email,m.name,m.phone,m.status,m.person_id,m.note,m.created_at,m.last_login,p.name AS pname,p.generation AS pgen FROM members m LEFT JOIN persons p ON p.id=m.person_id ORDER BY CASE m.status WHEN 'pending' THEN 0 ELSE 1 END, m.id DESC").all();
+      return json({ ok: true, items: results });
+    }
+    if (a === "member" && b && method === "PATCH") {
+      const id = parseInt(b, 10);
+      if (body.status !== undefined) {
+        if (!["pending", "active", "banned"].includes(body.status)) return err("状态不对");
+        await env.DB.prepare("UPDATE members SET status=? WHERE id=?").bind(body.status, id).run();
+      }
+      if (body.person_id !== undefined) await env.DB.prepare("UPDATE members SET person_id=? WHERE id=?").bind(body.person_id ? parseInt(body.person_id, 10) : null, id).run();
+      return json({ ok: true });
+    }
+    if (a === "member" && b && method === "DELETE") {
+      await env.DB.prepare("DELETE FROM members WHERE id=?").bind(parseInt(b, 10)).run();
+      return json({ ok: true });
+    }
+    // ---------- 会员提交的补充资料 ----------
+    if (a === "subs" && method === "GET") {
+      const { results } = await env.DB.prepare("SELECT s.*,m.name AS mname,m.email AS memail,p.name AS pname,p.generation AS pgen,p.page AS ppage FROM submissions s LEFT JOIN members m ON m.id=s.member_id LEFT JOIN persons p ON p.id=s.person_id ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END, s.id DESC LIMIT 300").all();
+      return json({ ok: true, items: results });
+    }
+    if (a === "subphoto" && b && method === "GET") {
+      const o = await env.PH.get(`pending/${parseInt(b, 10)}.jpg`);
+      if (!o) return err("没有这张图", 404);
+      return new Response(o.body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=600" } });
+    }
+    if (a === "sub" && b && method === "POST") {
+      const id = parseInt(b, 10);
+      const sub = await env.DB.prepare("SELECT * FROM submissions WHERE id=?").bind(id).first();
+      if (!sub) return err("找不到", 404);
+      if (sub.status !== "pending") return err("这条已经处理过了");
+      if (body.action === "reject") {
+        await env.DB.prepare("UPDATE submissions SET status='rejected',reviewed_at=?,review_note=? WHERE id=?").bind(now(), String(body.note || "").slice(0, 200), id).run();
+        if (sub.kind === "photo") await env.PH.delete(`pending/${id}.jpg`);
+        return json({ ok: true });
+      }
+      if (body.action !== "approve") return err("操作不对");
+      if (sub.kind === "photo") {
+        const o = await env.PH.get(`pending/${id}.jpg`);
+        if (!o) return err("照片文件不存在");
+        await env.PH.put(`p/${sub.person_id}.jpg`, await o.arrayBuffer(), { httpMetadata: { contentType: "image/jpeg" } });
+        await env.PH.delete(`pending/${id}.jpg`);
+        await saveExtra(env, sub.person_id, { photo: 1 });
+      } else {
+        const pl = JSON.parse(sub.payload);
+        const o = {};
+        for (const k of ["bsolar", "blunar", "dsolar", "dlunar", "burial"]) if (pl[k]) o[k] = pl[k];
+        if (Object.keys(o).length) await saveExtra(env, sub.person_id, o);
+        if (pl.note) {
+          const cur = await getP(env, sub.person_id);
+          await env.DB.prepare("UPDATE persons SET notes=? WHERE id=?").bind(((cur.notes ? cur.notes + " " : "") + "（族人补充：" + pl.note + "）").slice(0, 4000), sub.person_id).run();
+          await markDirty(env);
+        }
+      }
+      await env.DB.prepare("UPDATE submissions SET status='approved',reviewed_at=? WHERE id=?").bind(now(), id).run();
+      return json({ ok: true });
+    }
+
     // ---------- 高清原图（来自原 PDF，仅管理员可看）----------
     if (a === "hd" && b && method === "GET") {
       const n = parseInt(b, 10);

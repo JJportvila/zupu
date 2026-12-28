@@ -57,7 +57,7 @@ ul.tree{border:0;padding-left:0}
 .pcard.vd{border-left:4px solid var(--ok)}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;font-size:14px}
 #login{max-width:380px;margin:12vh auto}
-</style>
+.fakebtn{display:inline-block;padding:6px 13px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}.fakebtn:hover{border-color:var(--acc)}</style>
 </head>
 <body>
 <div id="login" class="card" style="display:none">
@@ -73,6 +73,8 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
  <button data-v="page">页面对照</button>
  <button data-v="text">页面文字</button>
  <button data-v="qa">核对与检查</button>
+ <button data-v="subs">待审核 <span id="subcnt"></span></button>
+ <button data-v="mem">会员</button>
  <button data-v="audit">操作记录</button>
  <button data-v="export">导出</button>
  <button data-v="set">设置</button>
@@ -89,7 +91,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KIND={son:"亲生",adopted:"继子/养子",married:"入赘"};
 const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort","lineage"];
-let PICS={},PICOV={},P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
+let X=new Map(),PICS={},PICOV={},P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
 let S={hd:true,up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
 
 function toast(t,cls){const e=document.createElement("div");e.className="toast "+(cls||"");e.textContent=t;$("#tt").appendChild(e);setTimeout(()=>e.remove(),cls==="err"?5000:2200)}
@@ -140,6 +142,7 @@ async function start(){
  {const dm=location.hash.match(/page=(\d+)/);if(dm){view="page";S.cmp=+dm[1];document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="page"))}}
  try{book=await (await fetch("data/book.json")).json()}catch(e){book=[]}
  try{PICS=await (await fetch("data/pics.json")).json()}catch(e){PICS={}}
+ await loadExtras();refreshSubCount();
  try{PICOV=(await (await fetch("/api/overlay")).json()).pics||{}}catch(e){PICOV={}}
  try{const pe=await api("GET","pages");pe.items.forEach(x=>pageEdits.set(x.page,x.text))}catch(e){}
  render();
@@ -148,7 +151,7 @@ $("#loginBtn").onclick=login;$("#pw").addEventListener("keydown",e=>{if(e.key===
 $("#logout").onclick=async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});location.reload()};
 document.querySelectorAll("header button[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x===b));render()});
 
-function render(){({people:vPeople,qa:vQA,page:vPage,text:vText,audit:vAudit,export:vExport,set:vSet}[view])()}
+function render(){({people:vPeople,subs:vSubs,mem:vMem,qa:vQA,page:vPage,text:vText,audit:vAudit,export:vExport,set:vSet}[view])()}
 
 // ---------- 选择人物弹窗 ----------
 function pick({title,gen,exclude,onPick}){
@@ -258,8 +261,9 @@ function editor(id){
   <div>${kids.map(k=>`<span style="margin-right:10px"><a class="pl" data-go="${k}">${esc(nameOf(k))}</a><a data-det="${k}" title="从他的子女中移除（变成无父亲）" style="cursor:pointer;color:var(--bad)"> ✕</a></span>`).join("")||'<span class="mut">无</span>'}</div>
   ${sib.length?`<div class="mut" style="margin-top:6px">兄弟（${sib.length}）</div><div>${sib.map(k=>`<a class="pl" data-go="${k}" style="margin-right:10px">${esc(nameOf(k))}</a>`).join("")}</div>`:""}
   ${kids.length?`<div class="mut" style="margin-top:8px">后代共 ${descCount(id)} 人</div><ul class="tree">${treeHTML(id,0)}</ul>`:""}
- </div>${orphanCard(p)}${chartCard(id)}</div></div>`;
+ </div>${extraCard(p)}${orphanCard(p)}${chartCard(id)}</div></div>`;
  bindScan(box,()=>editor(id));
+ bindExtra(box,id);
  box.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:+b.dataset.sf});apply(r);toast("已设置父亲","ok");const n=nextOrphan(id);if(n&&confirm("已设置。继续处理下一个没父亲的人吗？")){S.sel=n.id;S.scanPage=null}vPeople()}));
  {const sk=box.querySelector("[data-skip]");if(sk)sk.onclick=()=>{const n=nextOrphan(id);if(n){S.sel=n.id;S.scanPage=null;vPeople()}}}
  {const cv=box.querySelector("#cv");if(cv){
@@ -571,6 +575,74 @@ function qDup(box){
   guard(async()=>{const r=await api("POST","merge",{source:other,target:keep});apply(r);toast("已合并","ok");qDup(box)});
  });
  $("#dpp").onclick=()=>{S.dp--;qDup(box)};$("#dpn").onclick=()=>{S.dp++;qDup(box)};
+}
+
+
+// ---------- 纪念日 / 葬地 / 照片 / 会员 / 待审核 ----------
+async function loadExtras(){try{const r=await api("GET","extras");X=new Map(r.items.map(x=>[x.person_id,x]))}catch(e){}}
+async function refreshSubCount(){try{const r=await api("GET","subs");const n=r.items.filter(x=>x.status==="pending").length;const e=document.getElementById("subcnt");if(e)e.textContent=n?`(${n})`:""}catch(e){}}
+function jpegBlob(src,max=1200,q=0.85){ // 把图片文件缩小成 JPEG
+ return new Promise((res,rej)=>{const im=new Image();const url=src instanceof Blob?URL.createObjectURL(src):src;
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+   const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error("图片处理失败")),"image/jpeg",q)};
+  im.onerror=()=>rej(new Error("无法读取这张图片"));im.src=url});
+}
+function extraCard(p){
+ const x=X.get(p.id)||{bsolar:"",blunar:"",dsolar:"",dlunar:"",burial:"",photo:0,privacy:""};
+ const bookPics=(PICS[p.page]?PICS[p.page].b.filter(b=>b.i):[]);
+ return `<div class="card" id="xcard"><b>纪念日、葬地与照片</b> <span class="mut">（公历填 2024-08-15，只知道年或年月也行；农历填 月-日，如 8-15）</span>
+  <div class="grid g4" style="margin-top:6px">
+   <div><label class="f">出生（公历）</label><input type="text" data-x="bsolar" value="${esc(x.bsolar)}" placeholder="1948-09-05"></div>
+   <div><label class="f">出生（农历 月-日）</label><input type="text" data-x="blunar" value="${esc(x.blunar)}" placeholder="8-15"></div>
+   <div><label class="f">去世（公历）</label><input type="text" data-x="dsolar" value="${esc(x.dsolar)}" placeholder="1998-03-02"></div>
+   <div><label class="f">忌日（农历 月-日）</label><input type="text" data-x="dlunar" value="${esc(x.dlunar)}" placeholder="2-18"></div>
+  </div>
+  <div class="grid g2" style="margin-top:6px"><div><label class="f">葬地</label><input type="text" data-x="burial" value="${esc(x.burial)}" placeholder="牌兜"></div>
+   <div><label class="f">谁能看生日和照片</label><select data-x="privacy"><option value="">自动（已去世或 1920 年前出生的人公开，其余仅会员）</option><option value="public" ${x.privacy==="public"?"selected":""}>所有人</option><option value="members" ${x.privacy==="members"?"selected":""}>仅会员</option></select></div></div>
+  <div class="row" style="margin-top:8px">${x.photo?`<img src="/api/photo/${p.id}?v=${x.updated_at||""}" style="height:90px;border-radius:6px;border:1px solid var(--line)">`:'<span class="mut">还没有照片</span>'}
+   <label class="btnl"><input type="file" accept="image/*" id="xfile" style="display:none"><span class="fakebtn">上传照片</span></label>
+   ${x.photo?'<button id="xdelph" class="dng">删除照片</button>':""}
+   <button class="pri" id="xsave">保存</button></div>
+  ${bookPics.length?`<div class="mut" style="margin-top:6px">本页书里的照片，点一张设为他的照片：</div><div class="row">${bookPics.map(b=>`<img src="${b.i}" data-bp="${b.i}" style="height:64px;border:2px solid var(--line);border-radius:4px;cursor:pointer">`).join("")}</div>`:""}</div>`;
+}
+function bindExtra(box,id){
+ const c=box.querySelector("#xcard");if(!c)return;
+ const refresh=async()=>{await loadExtras();editor(id)};
+ c.querySelector("#xsave").onclick=()=>guard(async()=>{const o={};c.querySelectorAll("[data-x]").forEach(e=>o[e.dataset.x]=e.value);await api("PUT","extra/"+id,o);toast("已保存","ok");await refresh()});
+ const up=async blob=>{const jb=await jpegBlob(blob);const r=await fetch("/api/admin/photo/"+id,{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"zupu","Content-Type":"image/jpeg"},body:jb});const j=await r.json();if(!j.ok)throw new Error(j.error||"上传失败");toast("照片已上传","ok");await refresh()};
+ c.querySelector("#xfile").onchange=e=>{const f=e.target.files[0];if(f)guard(()=>up(f))};
+ const d=c.querySelector("#xdelph");if(d)d.onclick=()=>{if(confirm("删除这张照片？"))guard(async()=>{await api("DELETE","photo/"+id);await refresh()})};
+ c.querySelectorAll("[data-bp]").forEach(i=>i.onclick=()=>{if(confirm("把这张书里的照片设为他的照片？"))guard(async()=>{const b=await (await fetch(i.dataset.bp)).blob();await up(b)})});
+}
+async function vSubs(){
+ const m=$("#main");m.innerHTML='<div class="card">加载中…</div>';
+ await guard(async()=>{
+  const r=await api("GET","subs");const L=r.items;const KN={info:"补充资料",photo:"照片"};
+  const FL={bsolar:"出生(公历)",blunar:"出生(农历)",dsolar:"去世(公历)",dlunar:"忌日(农历)",burial:"葬地",note:"备注"};
+  m.innerHTML=`<div class="card"><b>族人提交的补充资料</b> <span class="mut">共 ${L.length} 条，待审核 ${L.filter(x=>x.status==="pending").length}</span></div>`+(L.map(x=>{
+   const pl=JSON.parse(x.payload||"{}");
+   return `<div class="card" data-id="${x.id}"><div class="row"><b>${esc(x.pname||"?")}</b><span class="mut">第${x.pgen??"?"}代 · ${x.ppage??"?"}页 · 提交人：${esc(x.mname||"?")}（${esc(x.memail||"")}）· ${esc(x.created_at.slice(0,16).replace("T"," "))}</span>
+    <span class="tag ${x.status==="approved"?"ok":x.status==="rejected"?"bad":""}">${{pending:"待审核",approved:"已通过",rejected:"已拒绝"}[x.status]}</span><button data-op="${x.person_id}">打开人物</button></div>
+    ${x.kind==="photo"?`<img src="/api/admin/subphoto/${x.id}" style="max-height:220px;margin-top:6px;border-radius:6px">`:`<div style="margin-top:4px">${Object.entries(pl).filter(([k,v])=>v).map(([k,v])=>`<div><span class="mut">${FL[k]||k}：</span>${esc(v)}</div>`).join("")}</div>`}
+    ${x.status==="pending"?`<div class="row" style="margin-top:6px"><button class="pri" data-ac="approve">通过并应用</button><button class="dng" data-ac="reject">拒绝</button></div>`:(x.review_note?`<div class="mut">原因：${esc(x.review_note)}</div>`:"")}</div>`}).join("")||'<div class="card mut">还没有提交。</div>');
+  m.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>openPerson(+b.dataset.op));
+  m.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>{const id=b.closest("[data-id]").dataset.id;const act=b.dataset.ac;const note=act==="reject"?prompt("拒绝原因（可留空）：")??null:"";if(note===null)return;
+   guard(async()=>{await api("POST","sub/"+id,{action:act,note});await loadExtras();toast(act==="approve"?"已通过":"已拒绝","ok");refreshSubCount();vSubs()})});
+ });
+}
+async function vMem(){
+ const m=$("#main");m.innerHTML='<div class="card">加载中…</div>';
+ await guard(async()=>{
+  const r=await api("GET","members");const L=r.items;const ST={pending:"待审核",active:"正常",banned:"已停用"};
+  m.innerHTML=`<div class="card"><b>注册会员</b> <span class="mut">共 ${L.length} 人。会员审核通过后才能登录，可以查看在世族人的生日和照片、提交补充资料。</span></div>
+  <div class="card"><table><tr><th>姓名</th><th>邮箱 / 电话</th><th>自称是谁</th><th>留言</th><th>状态</th><th></th></tr>${L.map(x=>`<tr data-id="${x.id}"><td>${esc(x.name)}</td><td>${esc(x.email)}<div class="mut">${esc(x.phone||"")}</div></td>
+   <td>${x.person_id?`<a class="pl" data-op="${x.person_id}">${esc(x.pname||"#"+x.person_id)}</a><span class="mut"> 第${x.pgen??"?"}代</span>`:'<span class="mut">未选</span>'}</td><td class="mut">${esc(x.note||"")}</td>
+   <td><span class="tag ${x.status==="active"?"ok":x.status==="banned"?"bad":""}">${ST[x.status]}</span><div class="mut">${esc((x.last_login||"").slice(0,10))}</div></td>
+   <td>${x.status!=="active"?'<button class="pri" data-st="active">通过</button>':'<button data-st="banned">停用</button>'} <button class="dng" data-del>删除</button></td></tr>`).join("")}</table></div>`;
+  m.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>openPerson(+b.dataset.op));
+  m.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>guard(async()=>{await api("PATCH","member/"+b.closest("tr").dataset.id,{status:b.dataset.st});vMem()}));
+  m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("删除这个会员账号？"))guard(async()=>{await api("DELETE","member/"+b.closest("tr").dataset.id);vMem()})});
+ });
 }
 
 // ---------- 启动 ----------

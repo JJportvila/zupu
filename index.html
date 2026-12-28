@@ -101,10 +101,10 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .hd-sw{left:-7px;bottom:-7px;cursor:nesw-resize}.hd-w{left:-7px;top:calc(50% - 6px);cursor:ew-resize}
 .ecp{overflow:auto;padding:4px 6px}.crow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:6px 0}
 .crow.on{border-color:#06f;background:#f0f6ff}.crow label{font-size:13px;color:#555}.crow input{width:64px;padding:3px 4px;font-size:13px}
-body.embed .edm{background:#fff}body.embed header,body.embed .bkw>*:not(.edm){visibility:hidden}</style>
+body.embed .edm{background:#fff}body.embed header,body.embed .bkw>*:not(.edm){visibility:hidden}#mbar{float:right;font-size:14px;margin-top:-26px}#mbar a,#mbar button{color:inherit;margin-left:10px;cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit}.fm label{display:block;margin:8px 0 2px;color:#6b5a48;font-size:14px}.fm input[type=text],.fm input[type=email],.fm input[type=password],.fm textarea,.fm select{width:100%;max-width:420px;padding:7px;border:1px solid #d8ccb8;border-radius:6px;font:inherit;box-sizing:border-box}.fm .err{color:#b00;margin-top:8px}.fm .ok{color:#080;margin-top:8px}.mrow{padding:6px 0;border-bottom:1px dashed #e6dccb}.pcand{padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:4px 0;cursor:pointer}.pcand.on{border-color:#8b2e1f;background:#fbf3ee}.pph{max-width:150px;border-radius:8px;border:1px solid #e6dccb;float:right;margin:0 0 8px 12px}</style>
 </head>
 <body>
-<header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
+<header><h1 onclick="location.hash=''">黄氏族谱查询</h1><span id="mbar"></span></header>
 <main>
  <div class="bar">
   <input id="q" type="search" placeholder="输入人名、地名等，多个词用空格分开，如：起贤 或 新加坡" autofocus>
@@ -141,6 +141,7 @@ async function init(){
   for(const b of books)for(const pg of data[b.id])if(ov.edits[pg.p]!==undefined){const e=ov.edits[pg.p];pg.ed=1;if(MK.test(e)||/【图\d+】/.test(e)){pg.raw=e;pg.t=stripMk(e)}else pg.t=e}
   PICOV=ov.pics||{};
   if(ov.reportEmail)REPORT="mailto:"+ov.reportEmail;}catch(e){}
+ await loadMember();
  route();
 }
 function hl(t,terms){let h=esc(t);terms.forEach(w=>{const e=esc(w).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");h=h.replace(new RegExp(e,"g"),m=>"<mark>"+m+"</mark>")});return h}
@@ -193,6 +194,7 @@ function person(i){
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">${p[6]?'黄姓总谱 · ':''}第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
   <button onclick="location.hash='#/rel/${i}'">算关系</button><button onclick="location.hash='#/c/${i}'">世系图</button><button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
   <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}</div>
+  ${extraBlock(i)}
   <div class="card"><div class="lbl">祖先（从上到下）</div>${A.length?A.map(x=>`${pl(x)}<span class="src">（${people[x][1]||"?"}代）</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（未能自动识别父系，可看上面的书中记载或原书页）"}</div>
   <div class="card"><div class="lbl">子女（${p[4].length}）</div>${p[4].length?p[4].map(pl).join("、"):"无记录，或下一代未能识别"}</div>
   ${sib.length?`<div class="card"><div class="lbl">兄弟（${sib.length}）</div>${sib.map(pl).join("、")}</div>`:""}
@@ -623,7 +625,7 @@ function home(){
  const b=books[0];
  out.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">${b.title}</h3><div class="src">共 ${b.n} 页 · 已整理人物 ${PCOUNT} 位</div>
  <p>在上面的搜索框输入<b>人名</b>（如“起贤”）可查看这个人的<b>父亲、祖先、子女、兄弟和全部后代</b>；输入<b>地名或其他词</b>（如“新加坡”“印尼”）可全文搜索。</p>
- <p><button class="pri" onclick="location.hash='#/book'">翻阅电子族谱（像书一样）</button> <button onclick="location.hash='#/b/${b.id}/1'">逐页对照阅读</button> <button onclick="location.hash='#/rel'">亲属关系计算</button></p></div>`;
+ <p><button class="pri" onclick="location.hash='#/book'">翻阅电子族谱（像书一样）</button> <button onclick="location.hash='#/b/${b.id}/1'">逐页对照阅读</button> <button onclick="location.hash='#/rel'">亲属关系计算</button> <button onclick="location.hash='#/memo'">纪念日</button></p></div>`;
 }
 function splitPage(t){
  const lines=t.split("\n");
@@ -721,10 +723,118 @@ function view(id,p,qs){
  window.scrollTo(0,0);
  checkAdmin().then(a=>{const b=$("#vked");if(b&&a){b.style.display="";b.onclick=()=>editPage(p,()=>view(id,p,qs))}});
 }
+
+// ================= 会员 / 纪念日 / 生辰 / 照片 =================
+let ME=null,EX={},EXM=false;
+const mapi=(path,method="GET",body)=>fetch("/api/member/"+path,{method,credentials:"same-origin",headers:{"X-Requested-With":"zupu","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(r=>r.json()).catch(()=>({ok:false,error:"网络错误"}));
+async function loadMember(){
+ try{const r=await mapi("me");ME=r.member||null}catch(e){ME=null}
+ try{const r=await (await fetch("/api/extras",{credentials:"same-origin"})).json();EX=r.extras||{};EXM=!!r.member}catch(e){}
+ const mb=$("#mbar");
+ if(mb)mb.innerHTML=ME?`会员：${esc(ME.name)} <a href="#/me">我的提交</a><button id="mlo">退出</button>`:`<a href="#/login">会员登录</a><a href="#/join">注册会员</a>`;
+ const lo=$("#mlo");if(lo)lo.onclick=async()=>{await mapi("logout","POST");ME=null;await loadMember();location.hash="";route()};
+}
+const lunarOf=d=>{const p=new Intl.DateTimeFormat("en-u-ca-chinese",{month:"numeric",day:"numeric"}).formatToParts(d);const m=p.find(x=>x.type==="month").value,dd=p.find(x=>x.type==="day").value;return {m:parseInt(m,10),leap:/bis/i.test(m),d:+dd}};
+function fmtX(x){ // 展示文字
+ if(!x)return "";
+ if(x.r===1)return `<div class="src">此人的生日、照片等资料仅登录的会员可见。</div>`;
+ const L=[];
+ if(x.bs||x.bl)L.push(`<div>出生：${x.bs?esc(x.bs):""}${x.bl?`　农历 ${esc(x.bl.replace("-","月"))}日`:""}</div>`);
+ if(x.ds||x.dl)L.push(`<div>去世：${x.ds?esc(x.ds):""}${x.dl?`　忌日（农历）${esc(x.dl.replace("-","月"))}日`:""}</div>`);
+ if(x.bu)L.push(`<div>葬地：${esc(x.bu)}</div>`);
+ return L.join("")+(x.r===2?'<div class="src">（这位族人的资料仅会员可见）</div>':"");
+}
+function extraBlock(i){
+ const x=EX[i];
+ const ph=x&&x.ph?`<img class="pph" src="/api/photo/${i}" alt="照片">`:"";
+ const body=fmtX(x);
+ const act=ME?`<button onclick="location.hash='#/add/${i}'">补充资料 / 上传照片</button>`:`<span class="src">登录会员后可查看在世族人的资料，并补充生辰、卒日、葬地和照片。 <a href="#/login">登录</a> · <a href="#/join">注册</a></span>`;
+ return `<div class="card">${ph}<div class="lbl">生辰 · 卒日 · 葬地</div>${body||'<span class="src">暂无记录。</span>'}<div style="margin-top:8px">${act}</div><div style="clear:both"></div></div>`;
+}
+function authPage(mode){
+ const reg=mode==="join";
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${reg?"注册会员":"会员登录"}</b></div>
+ <div class="card fm">${reg?`<p>会员需要管理员审核通过。会员可以查看在世族人的生日和照片，并向管理员提交补充资料（生辰、卒日、葬地、照片）。</p>
+  <label>真实姓名</label><input type="text" id="rn" maxlength="20">
+  <label>邮箱（用来登录）</label><input type="email" id="re">
+  <label>密码（至少 8 位）</label><input type="password" id="rp">
+  <label>电话（选填）</label><input type="text" id="rt" maxlength="30">
+  <label>你是族谱里的哪一位？（输入你的名字搜索，选填，方便管理员核对）</label><input type="text" id="rq" placeholder="例如：起贤">
+  <div id="rc"></div>
+  <label>给管理员的留言（选填）</label><textarea id="rm" rows="2" maxlength="300"></textarea>`:`<label>邮箱</label><input type="email" id="le"><label>密码</label><input type="password" id="lp">`}
+  <p><button class="pri" id="sbm">${reg?"提交注册":"登录"}</button> ${reg?'<a href="#/login">已有账号？登录</a>':'<a href="#/join">还没有账号？注册</a>'}</p><div id="msg"></div></div>`;
+ let pick=null;
+ if(reg){$("#rq").oninput=()=>{const v=$("#rq").value.trim();if(!v){$("#rc").innerHTML="";return}
+   const L=[];for(const id in people){if(people[id][0].includes(v)&&!people[id][6]){L.push(+id);if(L.length>=15)break}}
+   $("#rc").innerHTML=L.map(id=>{const p=people[id],f=p[3]!=null?people[p[3]]:null;return `<div class="pcand ${pick===id?"on":""}" data-id="${id}">${esc(p[0])} · 第${p[1]||"?"}代${f?" · 父："+esc(f[0]):""} · 书第${p[2]}页</div>`}).join("")||'<div class="src">没找到</div>';
+   $("#rc").querySelectorAll(".pcand").forEach(e=>e.onclick=()=>{pick=+e.dataset.id;$("#rq").oninput()})}}
+ $("#sbm").onclick=async()=>{
+  const m=$("#msg");m.className="";m.textContent="请稍候…";$("#sbm").disabled=true;
+  const r=reg?await mapi("register","POST",{name:$("#rn").value,email:$("#re").value,password:$("#rp").value,phone:$("#rt").value,person_id:pick,note:$("#rm").value}):await mapi("login","POST",{email:$("#le").value,password:$("#lp").value});
+  $("#sbm").disabled=false;
+  if(!r.ok){m.className="err";m.textContent=r.error||"失败";return}
+  if(reg){m.className="ok";m.textContent=r.message}else{await loadMember();location.hash=""}
+ };
+}
+async function minePage(){
+ if(!ME){location.hash="#/login";return}
+ out.innerHTML='<div class="card">加载中…</div>';
+ const r=await mapi("mine");const ST={pending:"待审核",approved:"已通过",rejected:"已拒绝"};
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>我的提交</b></div><div class="card">${(r.items||[]).map(x=>`<div class="mrow">${esc(x.name||"?")} · ${x.kind==="photo"?"照片":"补充资料"} · <b>${ST[x.status]}</b> <span class="src">${esc((x.created_at||"").slice(0,10))}${x.review_note?" · "+esc(x.review_note):""}</span></div>`).join("")||"还没有提交。在人物页点“补充资料”开始。"}</div>`;
+}
+function addPage(i){
+ const p=people[i];if(!p)return home();
+ if(!ME){location.hash="#/login";return}
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>补充资料 · ${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代 · 书第 ${p[2]} 页</span></div>
+ <div class="card fm"><p>提交后需要管理员审核，通过才会显示。只知道年份也可以只填年份。</p>
+  <label>出生（公历，如 1948-09-05 或 1948）</label><input type="text" id="a1" placeholder="1948-09-05">
+  <label>出生（农历 月-日，如 8-15）</label><input type="text" id="a2" placeholder="8-15">
+  <label>去世（公历）</label><input type="text" id="a3" placeholder="1998-03-02">
+  <label>忌日（农历 月-日）</label><input type="text" id="a4" placeholder="2-18">
+  <label>葬地</label><input type="text" id="a5" maxlength="120">
+  <label>其他说明</label><textarea id="a6" rows="3" maxlength="500"></textarea>
+  <p><button class="pri" id="asv">提交资料</button></p><div id="amsg"></div>
+  <hr><label>上传照片（会自动缩小，仅限 JPG/PNG）</label><input type="file" id="aph" accept="image/*"><p><button id="apb">提交照片</button></p><div id="pmsg"></div></div>`;
+ const say=(id,ok,t)=>{const e=$(id);e.className=ok?"ok":"err";e.textContent=t};
+ $("#asv").onclick=async()=>{const r=await mapi("submit","POST",{person_id:i,bsolar:$("#a1").value,blunar:$("#a2").value,dsolar:$("#a3").value,dlunar:$("#a4").value,burial:$("#a5").value,note:$("#a6").value});say("#amsg",r.ok,r.ok?r.message:r.error)};
+ $("#apb").onclick=async()=>{const f=$("#aph").files[0];if(!f){say("#pmsg",0,"请先选择照片");return}
+  try{const b=await jpegBlob(f);const r=await (await fetch("/api/member/photo?person="+i,{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"zupu","Content-Type":"image/jpeg"},body:b})).json();say("#pmsg",r.ok,r.ok?r.message:r.error)}catch(e){say("#pmsg",0,e.message)}};
+}
+function jpegBlob(src,max=1200,q=0.85){return new Promise((res,rej)=>{const im=new Image(),url=URL.createObjectURL(src);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error("图片处理失败")),"image/jpeg",q)};im.onerror=()=>rej(new Error("无法读取这张图片"));im.src=url})}
+// 纪念日：未来 N 天里的忌日 / 生日 / 节日
+function memoPage(){
+ const N=60,today=new Date();today.setHours(12,0,0,0);
+ const rows=[];
+ const FEST=[["春节","L",1,1],["清明节","S",4,5],["中元节","L",7,15],["重阳节","L",9,9],["冬至","S",12,22]];
+ const ent=[];for(const id in EX){const x=EX[id];if(x.r===1||!people[id])continue;ent.push([+id,x])}
+ for(let k=0;k<N;k++){
+  const d=new Date(today.getTime()+k*86400000),L=lunarOf(d),sm=d.getMonth()+1,sd=d.getDate();
+  const ev=[];
+  for(const f of FEST)if(f[1]==="L"?(!L.leap&&f[2]===L.m&&f[3]===L.d):(f[2]===sm&&f[3]===sd))ev.push({t:"节",txt:`<b>${f[0]}</b>（祭扫、缅怀祖先）`});
+  for(const [id,x] of ent){
+   const nm=`<a class="pl" href="#/n/${id}">${esc(people[id][0])}</a>`;
+   if(x.dl&&x.dl===`${L.m}-${L.d}`&&!L.leap)ev.push({t:"忌",txt:`${nm} 忌日（农历${L.m}月${L.d}日）${x.bu?" · 葬"+esc(x.bu):""}`});
+   if(x.ds&&x.ds.slice(5).replace(/^0/,"").replace("-0","-")===`${sm}-${sd}`)ev.push({t:"忌",txt:`${nm} 逝世纪念日（${esc(x.ds)}）`});
+   if(x.bl&&x.bl===`${L.m}-${L.d}`&&!L.leap)ev.push({t:"生",txt:`${nm} 农历生日`});
+   if(x.bs&&x.bs.length>=10&&+x.bs.slice(5,7)===sm&&+x.bs.slice(8,10)===sd)ev.push({t:"生",txt:`${nm} 生日（${esc(x.bs)}）`});
+  }
+  if(ev.length)rows.push({d,L,ev});
+ }
+ const wk="日一二三四五六";
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>纪念日</b><span class="src">未来 ${N} 天 · 已记录日期的族人 ${ent.length} 位</span></div>
+ <div class="card">${rows.map(r=>`<div class="mrow"><b>${r.d.getMonth()+1}月${r.d.getDate()}日 周${wk[r.d.getDay()]}</b> <span class="src">农历${r.L.leap?"闰":""}${r.L.m}月${r.L.d}日</span>${r.ev.map(e=>`<div>${{节:"🏮",忌:"🕯️",生:"🎂"}[e.t]} ${e.txt}</div>`).join("")}</div>`).join("")||"这段时间没有记录的纪念日。"}
+ <p class="src">${ent.length?"":"目前还没有族人的忌日、生日记录。管理员在后台填写，或会员在人物页提交补充资料（管理员审核）后，这里就会出现。"}${EXM?"":" 在世族人的生日仅会员可见。"}</p></div>`;
+}
+
 function route(){
  const h=location.hash;
  window.onresize=null;
  if(location.search.includes("embed=1"))document.body.classList.add("embed");
+ if(h==="#/join")return authPage("join");
+ if(h==="#/login")return authPage("login");
+ if(h==="#/me")return minePage();
+ if(h==="#/memo")return memoPage();
+ {const am=h.match(/^#\/add\/(\d+)/);if(am)return addPage(+am[1])}
  const bm=h.match(/^#\/book(?:\/(\d+))?/);
  document.body.classList.toggle('bookmode',!!bm);
  if(bm)return bookPage(bm[1]?+bm[1]:0);
