@@ -89,7 +89,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const KIND={son:"亲生",adopted:"继子/养子",married:"入赘"};
 const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort"];
 let P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
-let S={q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
+let S={up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
 
 function toast(t,cls){const e=document.createElement("div");e.className="toast "+(cls||"");e.textContent=t;$("#tt").appendChild(e);setTimeout(()=>e.remove(),cls==="err"?5000:2200)}
 async function api(method,path,body){
@@ -246,8 +246,12 @@ function editor(id){
   <div>${kids.map(k=>`<span style="margin-right:10px"><a class="pl" data-go="${k}">${esc(nameOf(k))}</a><a data-det="${k}" title="从他的子女中移除（变成无父亲）" style="cursor:pointer;color:var(--bad)"> ✕</a></span>`).join("")||'<span class="mut">无</span>'}</div>
   ${sib.length?`<div class="mut" style="margin-top:6px">兄弟（${sib.length}）</div><div>${sib.map(k=>`<a class="pl" data-go="${k}" style="margin-right:10px">${esc(nameOf(k))}</a>`).join("")}</div>`:""}
   ${kids.length?`<div class="mut" style="margin-top:8px">后代共 ${descCount(id)} 人</div><ul class="tree">${treeHTML(id,0)}</ul>`:""}
- </div></div></div>`;
+ </div>${chartCard(id)}</div></div>`;
  bindScan(box,()=>editor(id));
+ {const cv=box.querySelector("#cv");if(cv){
+  cv.querySelectorAll(".cn").forEach(g=>g.onclick=()=>{S.sel=+g.dataset.id;S.scanPage=null;vPeople()});
+  const sel=cv.querySelector(".cn rect[fill='#8b2e1f']");if(sel){const r=sel.getBoundingClientRect(),c=cv.getBoundingClientRect();cv.scrollLeft+=r.left-c.left-c.width/2;cv.scrollTop+=r.top-c.top-60}
+  box.querySelector("#cup").onchange=e=>{S.up=+e.target.value;editor(id)};box.querySelector("#cdn").onchange=e=>{S.cd=+e.target.value;editor(id)};}}
  const rd=()=>{const f={};box.querySelectorAll("[data-k]").forEach(e=>{f[e.dataset.k]=e.value});return f};
  const save=async(verified)=>{
   const f=rd();f.generation=f.generation===""?null:+f.generation;f.page=f.page===""?null:+f.page;
@@ -273,6 +277,38 @@ function editor(id){
  const ab=box.querySelector("#addb");if(ab)ab.onclick=()=>addChild(p.father);
  box.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{S.sel=+a.dataset.go;S.scanPage=null;vPeople()});
  box.querySelectorAll("[data-det]").forEach(a=>a.onclick=()=>{const k=+a.dataset.det;if(confirm(`把“${nameOf(k)}”从“${p.name}”的子女中移除？（他会变成“无父亲”）`))guard(async()=>{const r=await api("PATCH","person/"+k,{father_id:null});apply(r);vPeople()})});
+}
+
+// ---------- 世系图（竖排名字，每代一行）----------
+S.cd=S.cd||3;
+function chartSVG(rootId,D,selId){
+ const LIM=300;let cnt=0;const nodes=[];
+ const build=(id,d)=>{const n={id,d,kids:[],hid:0};cnt++;nodes.push(n);const ch=C.get(id)||[];
+  if(d>=D){n.hid=ch.length;return n}
+  for(const c of ch){if(cnt>=LIM){n.hid++;continue}n.kids.push(build(c,d+1))}return n};
+ const root=build(rootId,0);const UW=36;let leaf=0;
+ (function lay(n){if(!n.kids.length){n.x=leaf*UW+UW/2;leaf++;return}n.kids.forEach(lay);n.x=(n.kids[0].x+n.kids[n.kids.length-1].x)/2})(root);
+ const W=Math.max(leaf*UW+40,260),rowH=[];
+ nodes.forEach(n=>{const h=[...P.get(n.id).name].length*17+16+(n.hid?16:0);rowH[n.d]=Math.max(rowH[n.d]||0,h)});
+ const GAP=32,LM=44,rowY=[];let y=30;rowH.forEach((h,k)=>{rowY[k]=y;y+=h+GAP});
+ const g0=P.get(rootId).gen;
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W+LM}" height="${y}" style="font-family:inherit">`;
+ rowH.forEach((h,k)=>svg+=`<text x="4" y="${rowY[k]+14}" font-size="12" fill="#8a7a68">第${g0!=null?g0+k:"?"}代</text>`);
+ nodes.forEach(n=>n.kids.forEach(c=>{const x1=LM+n.x,y1=rowY[n.d]+rowH[n.d],x2=LM+c.x,y2=rowY[c.d],ym=y1+GAP/2;
+  svg+=`<path d="M${x1} ${y1}V${ym}H${x2}V${y2}" fill="none" stroke="#b89a6a" stroke-width="1.2"/>`}));
+ nodes.forEach(n=>{const q=P.get(n.id),nm=[...q.name],h=nm.length*17+16,x=LM+n.x-14,yy=rowY[n.d],sel=n.id===selId;
+  svg+=`<g class="cn" data-id="${n.id}" style="cursor:pointer"><rect x="${x}" y="${yy}" width="28" height="${h}" rx="4" fill="${sel?"#8b2e1f":(q.status==="verified"?"#e9f6ec":"#fffaf0")}" stroke="${q.father||q.gen===1||n.id===rootId?"#8b2e1f":"#b3261e"}"/>`+
+   nm.map((c,k)=>`<text x="${x+14}" y="${yy+19+k*17}" font-size="15" text-anchor="middle" fill="${sel?"#fff":"#2b2118"}">${esc(c)}</text>`).join("")+
+   (n.hid?`<text x="${x+14}" y="${yy+h+13}" font-size="11" text-anchor="middle" fill="#8b2e1f">+${n.hid}</text>`:"")+`</g>`});
+ return svg+"</svg>";
+}
+function chartCard(id){
+ const A=anc(id);const top=(A.length&&S.up>0)?A[Math.max(0,A.length-S.up)]:id;
+ return `<div class="card"><div class="row"><b>世系图</b>
+  <span class="mut">向上</span><select id="cup">${[0,1,2,3,5].map(k=>`<option value="${k}" ${S.up===k?"selected":""}>${k} 代</option>`).join("")}</select>
+  <span class="mut">向下</span><select id="cdn">${[1,2,3,4,5,6].map(k=>`<option value="${k}" ${S.cd===k?"selected":""}>${k} 代</option>`).join("")}</select>
+  <span class="mut">点图中名字可切换编辑对象；绿底=已核对，红框=没有父亲</span></div>
+  <div id="cv" style="overflow:auto;max-height:520px;margin-top:6px">${chartSVG(top,S.cd+(top===id?0:A.length-A.indexOf(top)),id)}</div></div>`;
 }
 function treeHTML(id,d){return (C.get(id)||[]).map(k=>{const q=P.get(k);const n=(C.get(k)||[]).length;return `<li><a class="pl" data-go="${k}">${esc(q.name)}</a> <span class="mut">${q.gen??"?"}代</span>${n&&d<2?`<ul>${treeHTML(k,d+1)}</ul>`:n?` <span class="mut">…后代${descCount(k)}人</span>`:""}</li>`}).join("")}
 async function newPerson(father){
