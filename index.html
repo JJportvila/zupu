@@ -397,10 +397,17 @@ function bkGo(target,dir){
  if(BKA.a==="slide"||BKA.a==="fade"){
   const d=BKA.sp/2,be=$("#bkbook"),dr=target>BK.n?1:-1,sh=BKA.a==="slide"?60*dr:0;
   BK.busy=true;
-  be.animate([{transform:"translateX(0)",opacity:1},{transform:`translateX(${-sh}px)`,opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"}).onfinish=()=>{
-   bkRender(target);
-   be.animate([{transform:`translateX(${sh}px)`,opacity:0},{transform:"translateX(0)",opacity:1}],{duration:d,easing:"ease-out"}).onfinish=()=>{BK.busy=false};
-  };
+  const done=()=>{be.getAnimations().forEach(a=>a.cancel());be.style.opacity="";be.style.transform="";BK.busy=false};
+  try{
+   const a1=be.animate([{transform:"translateX(0)",opacity:1},{transform:`translateX(${-sh}px)`,opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"});
+   a1.onfinish=()=>{
+    bkRender(target);
+    a1.cancel();
+    const a2=be.animate([{transform:`translateX(${sh}px)`,opacity:0},{transform:"translateX(0)",opacity:1}],{duration:d,easing:"ease-out"});
+    a2.onfinish=done;a2.oncancel=done;
+   };
+  }catch(err){bkRender(target);done()}
+  setTimeout(()=>{if(BK.busy){bkRender(target);done()}},BKA.sp+600);
   return;
  }
  dir=dir||(target>BK.n?1:-1);
@@ -419,6 +426,7 @@ function bkGo(target,dir){
  }
  st.appendChild(fl);BK.busy=true;
  setTimeout(()=>{fl.remove();BK.busy=false;bkRender(target)},BKA.sp+30);
+ setTimeout(()=>{if(BK.busy||document.querySelector('.flip')){document.querySelectorAll('.flip').forEach(x=>x.remove());BK.busy=false;bkRender(target)}},BKA.sp+900);
 }
 function bkStep(d){const single=BK.single;const [L,R]=bkPair(BK.n);let t;
  if(single)t=BK.n+d;else if(d>0)t=(R||BK.n)+1;else t=(L||1)-1;
