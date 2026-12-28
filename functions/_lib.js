@@ -47,7 +47,20 @@ export function timingEqual(a, b) {
 export const rowArr = (p) => [
   p.id, p.name, p.generation, p.page, p.father_id, p.courtesy, p.alias, p.gender, p.kind,
   p.spouses, p.born, p.died, p.residence, p.notes, p.source_text, p.status, p.sort, p.lineage,
+  p.mother_id ?? null, p.spids || "", // [18]母亲id [19]已关联的配偶id（逗号分隔）
 ];
+
+// 给人物行补上已关联的配偶 id（spids）
+export async function attachSpouses(env, rows) {
+  const ids = rows.map((r) => r.id);
+  for (let i = 0; i < ids.length; i += 80) {
+    const part = ids.slice(i, i + 80);
+    const { results } = await env.DB.prepare(`SELECT person_id,group_concat(spouse_id) s FROM spouse_links WHERE person_id IN (${part.map(() => "?").join(",")}) GROUP BY person_id`).bind(...part).all();
+    const m = new Map(results.map((r) => [r.person_id, r.s]));
+    for (const r of rows) if (m.has(r.id)) r.spids = m.get(r.id);
+  }
+  return rows;
+}
 
 const CHUNK = 600;
 
@@ -56,7 +69,7 @@ export async function markDirty(env) {
 }
 
 export async function rebuildSnapshot(env) {
-  const { results } = await env.DB.prepare("SELECT * FROM persons ORDER BY id").all();
+  const { results } = await env.DB.prepare("SELECT p.*, (SELECT group_concat(spouse_id) FROM spouse_links WHERE person_id=p.id) AS spids FROM persons p ORDER BY p.id").all();
   const stmts = [env.DB.prepare("DELETE FROM snapshot WHERE k LIKE 'people:%'")];
   for (let i = 0, n = 0; i < results.length; i += CHUNK, n++) {
     const part = JSON.stringify(results.slice(i, i + CHUNK).map(rowArr)).slice(1, -1);

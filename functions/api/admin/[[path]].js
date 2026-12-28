@@ -1,7 +1,7 @@
-import { json, err, checkSession, rowArr, markDirty, getSnapshot, getSettings, cleanExtra, saveExtra } from "../../_lib.js";
+import { json, err, checkSession, rowArr, attachSpouses, markDirty, getSnapshot, getSettings, cleanExtra, saveExtra } from "../../_lib.js";
 
 const TEXT_FIELDS = { name: 40, courtesy: 40, alias: 60, gender: 4, lineage: 10, spouses: 400, born: 60, died: 60, residence: 120, notes: 4000, source_text: 6000 };
-const KINDS = ["son", "adopted", "married", "daughter"];
+const KINDS = ["son", "adopted", "married", "daughter", "wife"];
 const STATUS = ["auto", "verified"];
 
 const now = () => new Date().toISOString();
@@ -14,11 +14,12 @@ function clean(body) {
   }
   if ("generation" in body) f.generation = body.generation === null || body.generation === "" ? null : parseInt(body.generation, 10);
   if ("father_id" in body) f.father_id = body.father_id === null || body.father_id === "" ? null : parseInt(body.father_id, 10);
+  if ("mother_id" in body) f.mother_id = body.mother_id === null || body.mother_id === "" ? null : parseInt(body.mother_id, 10);
   if ("page" in body) f.page = body.page === null || body.page === "" ? null : parseInt(body.page, 10);
   if ("sort" in body) f.sort = parseInt(body.sort, 10) || 0;
   if (body.kind !== undefined) { if (!KINDS.includes(body.kind)) throw new Error("关系类型不对"); f.kind = body.kind; }
   if (body.status !== undefined) { if (!STATUS.includes(body.status)) throw new Error("状态不对"); f.status = body.status; }
-  for (const k of ["generation", "father_id", "page"]) if (k in f && f[k] !== null && !Number.isInteger(f[k])) throw new Error(k + " 必须是整数");
+  for (const k of ["generation", "father_id", "mother_id", "page"]) if (k in f && f[k] !== null && !Number.isInteger(f[k])) throw new Error(k + " 必须是整数");
   if ("name" in f && !f.name) throw new Error("姓名不能为空");
   return f;
 }
@@ -40,6 +41,7 @@ async function rowsByIds(env, ids) {
     const { results } = await env.DB.prepare(`SELECT * FROM persons WHERE id IN (${part.map(() => "?").join(",")})`).bind(...part).all();
     out.push(...results);
   }
+  await attachSpouses(env, out);
   return out.map(rowArr);
 }
 
@@ -66,7 +68,7 @@ async function applyUpdate(env, id, f, opts = {}) {
   let delta = 0;
   if ("generation" in f && f.generation !== null && cur.generation !== null && f.generation !== cur.generation) delta = f.generation - cur.generation;
   const keys = Object.keys(f).filter((k) => f[k] !== cur[k]);
-  if (!keys.length) return { before: {}, after: {}, delta: 0, changed: [rowArr(cur)] };
+  if (!keys.length) return { before: {}, after: {}, delta: 0, changed: await rowsByIds(env, [id]) };
   const before = {}, after = {};
   keys.forEach((k) => { before[k] = cur[k]; after[k] = f[k]; });
   const sets = keys.map((k) => `${k}=?`).concat("updated_at=?");
@@ -268,7 +270,33 @@ export async function onRequest({ request, env, params }) {
       const row = await getP(env, id);
       await audit(env, "create", id, f.name, null, rowArr(row), null);
       await markDirty(env);
-      return json({ ok: true, id, rows: [rowArr(row)] });
+      return json({ ok: true, id, rows: await rowsByIds(env, [id]) });
+    }
+
+    // ---------- 配偶关联（双向）----------
+    if (a === "spouse" && method === "POST") {
+      const x = parseInt(body.a, 10), y = parseInt(body.b, 10);
+      if (!x || !y || x === y) return err("参数不对");
+      if (!(await getP(env, x)) || !(await getP(env, y))) return err("找不到这个人", 404);
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO spouse_links(person_id,spouse_id) VALUES(?,?)").bind(x, y),
+        env.DB.prepare("INSERT OR IGNORE INTO spouse_links(person_id,spouse_id) VALUES(?,?)").bind(y, x),
+      ]);
+      await audit(env, "spouse", x, "关联配偶", null, { a: x, b: y }, { link: [x, y] });
+      await markDirty(env);
+      return json({ ok: true, rows: await rowsByIds(env, [x, y]) });
+    }
+    if (a === "spouse" && method === "DELETE") {
+      const u = new URL(request.url);
+      const x = parseInt(u.searchParams.get("a"), 10), y = parseInt(u.searchParams.get("b"), 10);
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM spouse_links WHERE person_id=? AND spouse_id=?").bind(x, y),
+        env.DB.prepare("DELETE FROM spouse_links WHERE person_id=? AND spouse_id=?").bind(y, x),
+        env.DB.prepare("UPDATE persons SET mother_id=NULL WHERE (father_id=? AND mother_id=?) OR (father_id=? AND mother_id=?)").bind(x, y, y, x),
+      ]);
+      await audit(env, "unspouse", x, "取消配偶关联", { a: x, b: y }, null, { link: [x, y] });
+      await markDirty(env);
+      return json({ ok: true, rows: await rowsByIds(env, [x, y]) });
     }
 
     // ---------- 修改 ----------
@@ -355,6 +383,14 @@ export async function onRequest({ request, env, params }) {
         await env.DB.prepare("UPDATE persons SET notes=?,spouses=?,courtesy=?,alias=?,born=?,died=?,residence=? WHERE id=?")
           .bind(tb.notes, tb.spouses, tb.courtesy, tb.alias, tb.born, tb.died, tb.residence, log.person_id).run();
         rows = await rowsByIds(env, [p.id, log.person_id, ...(extra.children || [])]);
+      } else if (log.action === "spouse") {
+        const [x, y] = extra.link;
+        await env.DB.batch([env.DB.prepare("DELETE FROM spouse_links WHERE person_id=? AND spouse_id=?").bind(x, y), env.DB.prepare("DELETE FROM spouse_links WHERE person_id=? AND spouse_id=?").bind(y, x)]);
+        rows = await rowsByIds(env, [x, y]);
+      } else if (log.action === "unspouse") {
+        const [x, y] = extra.link;
+        await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO spouse_links(person_id,spouse_id) VALUES(?,?)").bind(x, y), env.DB.prepare("INSERT OR IGNORE INTO spouse_links(person_id,spouse_id) VALUES(?,?)").bind(y, x)]);
+        rows = await rowsByIds(env, [x, y]);
       } else return err("这类操作不能撤销");
       await env.DB.prepare("UPDATE audit_log SET undone=1 WHERE id=?").bind(logId).run();
       await markDirty(env);
