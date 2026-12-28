@@ -42,7 +42,33 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
 li.tn{margin:3px 0}.tg{display:inline-block;width:18px;color:#8b2e1f;user-select:none}.rt{font-size:12px;margin-left:6px}.ph{font-weight:600;padding-bottom:5px;margin-bottom:12px;border-bottom:3px double #2b2118}@media print{header,footer,.nav,.tip,#cd,.card:not(#cv),.search,.bar,#q,#go,#bk{display:none!important}
  body{background:#fff}#cv{border:0!important;padding:0!important;overflow:visible!important}#csvg{width:100%!important;height:auto!important;max-height:98vh}
  .printonly{display:block!important}@page{size:A3 landscape;margin:10mm}}
-.printonly{display:none}</style>
+.printonly{display:none}
+body.bookmode{background:#2a2118}
+body.bookmode header{padding:8px 16px}body.bookmode header h1{font-size:17px}
+body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #tip,body.bookmode footer{display:none}
+.bkw{display:flex;flex-direction:column;align-items:center;gap:8px;color:#eee}
+.bkc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.bkc button,.bkc select{padding:6px 12px;font-size:14px}
+.bkc input[type=number]{width:70px;padding:6px}
+.bkc input[type=range]{width:min(360px,60vw)}
+.bkst{perspective:2600px;position:relative;display:flex;justify-content:center}
+.bkbook{position:relative;display:flex;background:#5a3a22;padding:10px;border-radius:6px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.bkp{position:relative;background:#fbf7ec;overflow:hidden;cursor:pointer}
+.bkp img{width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none}
+.bkp.l::after,.bkp.r::after{content:"";position:absolute;top:0;bottom:0;width:26px;pointer-events:none}
+.bkp.l::after{right:0;background:linear-gradient(to left,rgba(0,0,0,.28),transparent)}
+.bkp.r::after{left:0;background:linear-gradient(to right,rgba(0,0,0,.28),transparent)}
+.bkp.blank{background:#4a3020;cursor:default}
+.bkt{padding:6% 7%;font-size:var(--fs);line-height:1.8;color:#2b2118;overflow:auto;height:100%;white-space:pre-wrap;word-break:break-all;background:#fbf7ec}
+.bkt .pn{position:absolute;bottom:2%;left:0;right:0;text-align:center;font-size:.8em;color:#8a7a68}
+.flip{position:absolute;top:10px;transform-style:preserve-3d;z-index:5;pointer-events:none}
+.flip .fc{position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;background:#fbf7ec}
+.flip .bk2{transform:rotateY(180deg)}
+.flip.fw{transform-origin:left center;animation:fw .65s ease-in-out forwards}
+.flip.bw{transform-origin:right center;animation:bw .65s ease-in-out forwards}
+@keyframes fw{to{transform:rotateY(-180deg)}}@keyframes bw{to{transform:rotateY(180deg)}}
+.bkm{font-size:13px;color:#cdbfa8}
+</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -282,6 +308,97 @@ function relPage(a0,b0){
  };
  if(sel.a!=null&&sel.b!=null)$("#rgo").click();
 }
+
+// ---------- 电子书：双页翻阅 ----------
+const CHAP=[[1,"封面"],[2,"编委与目录"],[38,"概述"],[41,"黄氏之源"],[48,"黄姓世系（总谱）"],[69,"天下黄姓出江夏"],[84,"虎公一至十代"],[91,"石庭世系（正文）"],[776,"编后"]];
+const BK={n:1,mode:"img",busy:false,single:false};
+function bkSize(){
+ const W=innerWidth,Hh=innerHeight-150;BK.single=W<760;
+ const ratio=1285/910;
+ let ph=Math.min(Hh,(BK.single?W-30:(W-60)/2)*ratio);
+ return {pw:Math.floor(ph/ratio),ph:Math.floor(ph)};
+}
+function bkPair(n){ // 返回[左,右]页码
+ if(BK.single)return[null,n];
+ if(n<=1)return[null,1];
+ const l=n%2===0?n:n-1;return[l,l+1<=777?l+1:null];
+}
+function bkPageHTML(n,sz,cls){
+ if(!n)return `<div class="bkp blank ${cls}" style="width:${sz.pw}px;height:${sz.ph}px"></div>`;
+ const pad=String(n).padStart(4,"0");
+ const body=BK.mode==="img"?`<img src="img/book/${pad}.jpg" alt="第${n}页" draggable="false">`:`<div class="bkt" style="--fs:${Math.max(11,Math.round(sz.pw/25))}px">${(()=>{const t=data.book&&data.book[n-1]?data.book[n-1].t:"";return t?bodyHTML(t,[]):"<span style='color:#8a7a68'>（本页无文字，可能是图片页）</span>"})()}<div class="pn">— ${n} —</div></div>`;
+ return `<div class="bkp ${cls}" data-n="${n}" style="width:${sz.pw}px;height:${sz.ph}px">${body}</div>`;
+}
+function bkRender(n,keepFlip){
+ BK.n=Math.max(1,Math.min(777,n));
+ localStorage.setItem("bk_last",BK.n);
+ const sz=bkSize(),[L,R]=bkPair(BK.n);
+ const book=$("#bkbook");book.innerHTML=(BK.single?"":bkPageHTML(L,sz,"l"))+bkPageHTML(R,sz,"r");
+ $("#bkno").value=BK.n;$("#bkrg").value=BK.n;
+ $("#bkmeta").textContent=BK.single?`第 ${BK.n} / 777 页`:`第 ${L||"—"}${R?" · "+R:""} / 777 页`;
+ // 预加载前后各一个跨页
+ [BK.n-2,BK.n+2,BK.n+3].forEach(x=>{if(x>=1&&x<=777&&BK.mode==="img"){const i=new Image();i.src=`img/book/${String(x).padStart(4,"0")}.jpg`}});
+ history.replaceState(null,"","#/book/"+BK.n);
+}
+function bkGo(target,dir){
+ if(BK.busy)return;
+ target=Math.max(1,Math.min(777,target));
+ if(target===BK.n)return;
+ const oldL=bkPair(BK.n),newL=bkPair(target);
+ if(BK.single||BK.mode==="txt"&&false||oldL[0]===newL[0]&&oldL[1]===newL[1]){bkRender(target);return}
+ dir=dir||(target>BK.n?1:-1);
+ const sz=bkSize(),st=$("#bkst"),bookEl=$("#bkbook");
+ const fl=document.createElement("div");
+ const half=sz.pw;
+ fl.className="flip "+(dir>0?"fw":"bw");fl.style.width=half+"px";fl.style.height=sz.ph+"px";
+ const rect=bookEl.getBoundingClientRect(),srect=st.getBoundingClientRect();
+ fl.style.left=(dir>0?(rect.left-srect.left+10+half):(rect.left-srect.left+10))+"px";
+ const mk=(n)=>n?bkPageHTML(n,sz,"").replace('class="bkp ','class="bkp x '):bkPageHTML(null,sz,"");
+ if(dir>0){fl.innerHTML=`<div class="fc">${mk(oldL[1])}</div><div class="fc bk2">${mk(newL[0])}</div>`;
+  // 底层：左保持旧，右先换成新
+  bookEl.innerHTML=(BK.single?"":bkPageHTML(oldL[0],sz,"l"))+bkPageHTML(newL[1],sz,"r");
+ }else{fl.innerHTML=`<div class="fc">${mk(oldL[0])}</div><div class="fc bk2">${mk(newL[1])}</div>`;
+  bookEl.innerHTML=bkPageHTML(newL[0],sz,"l")+bkPageHTML(oldL[1],sz,"r");
+ }
+ st.appendChild(fl);BK.busy=true;
+ setTimeout(()=>{fl.remove();BK.busy=false;bkRender(target)},680);
+}
+function bkStep(d){const single=BK.single;const [L,R]=bkPair(BK.n);let t;
+ if(single)t=BK.n+d;else if(d>0)t=(R||BK.n)+1;else t=(L||1)-1;
+ if(!single&&d<0&&BK.n<=1)return;
+ bkGo(t,d)}
+function bookPage(n0){
+ document.body.classList.add("bookmode");
+ const last=+localStorage.getItem("bk_last")||1;
+ const start=n0||1;
+ out.innerHTML=`<div class="bkw"><div class="bkc">
+  <button id="bkpv">‹ 上一页</button><button id="bknx">下一页 ›</button>
+  <input type="range" id="bkrg" min="1" max="777" value="${start}">
+  <input type="number" id="bkno" min="1" max="777" value="${start}"><button id="bkgo">跳转</button>
+  <select id="bkch">${CHAP.map(c=>`<option value="${c[0]}">${c[1]}（${c[0]}）</option>`).join("")}</select>
+  <button id="bkmd">${BK.mode==="img"?"切换为电子文字":"切换为原书扫描"}</button>
+  ${last>1&&!n0?`<button id="bkrs">继续阅读：第 ${last} 页</button>`:""}
+  <button id="bkfs">全屏</button><button onclick="location.hash=''">退出</button></div>
+  <div class="bkm" id="bkmeta"></div>
+  <div class="bkst" id="bkst"><div class="bkbook" id="bkbook"></div></div>
+  <div class="bkm">点书页左半/右半、方向键、或在手机上点页面翻页　·　${BK.mode==="txt"?"电子文字为 OCR 识别并人工校对，可能有错字，以扫描页为准":"原书扫描页，生僻字请放大查看"}</div></div>`;
+ bkRender(start);
+ $("#bkpv").onclick=()=>bkStep(-1);$("#bknx").onclick=()=>bkStep(1);
+ $("#bkgo").onclick=()=>bkGo(+$("#bkno").value||1);
+ $("#bkno").onkeydown=e=>{if(e.key==="Enter")bkGo(+e.target.value||1)};
+ $("#bkrg").onchange=e=>bkGo(+e.target.value);
+ $("#bkch").onchange=e=>bkGo(+e.target.value);
+ $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";bookPage(BK.n)};
+ if($("#bkrs"))$("#bkrs").onclick=()=>bkGo(last);
+ $("#bkfs").onclick=()=>{const el=document.documentElement;document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
+ $("#bkbook").onclick=e=>{const p=e.target.closest(".bkp");if(!p||p.classList.contains("blank"))return;
+  if(BK.single){const r=p.getBoundingClientRect();bkStep(e.clientX<r.left+r.width/3?-1:1);return}
+  bkStep(p.classList.contains("l")?-1:1)};
+ let tx=null;const stg=$("#bkst");
+ stg.ontouchstart=e=>{tx=e.touches[0].clientX};
+ stg.ontouchend=e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50)bkStep(dx<0?1:-1)};
+ window.onresize=()=>{if(document.body.classList.contains("bookmode")&&!BK.busy)bkRender(BK.n)};
+}
 function more(terms){
  const l=$("#list");
  results.slice(shown,shown+50).forEach(r=>{
@@ -298,7 +415,7 @@ function home(){
  const b=books[0];
  out.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">${b.title}</h3><div class="src">共 ${b.n} 页 · 已整理人物 ${PCOUNT} 位</div>
  <p>在上面的搜索框输入<b>人名</b>（如“起贤”）可查看这个人的<b>父亲、祖先、子女、兄弟和全部后代</b>；输入<b>地名或其他词</b>（如“新加坡”“印尼”）可全文搜索。</p>
- <p><button onclick="location.hash='#/b/${b.id}/1'">从第 1 页开始阅读原书</button> <button onclick="location.hash='#/rel'">亲属关系计算</button></p></div>`;
+ <p><button class="pri" onclick="location.hash='#/book'">翻阅电子族谱（像书一样）</button> <button onclick="location.hash='#/b/${b.id}/1'">逐页对照阅读</button> <button onclick="location.hash='#/rel'">亲属关系计算</button></p></div>`;
 }
 function bodyHTML(t,terms){
  const i=t.indexOf("\n"),f=i<0?t:t.slice(0,i);
@@ -322,6 +439,10 @@ function view(id,p,qs){
 }
 function route(){
  const h=location.hash;
+ window.onresize=null;
+ const bm=h.match(/^#\/book(?:\/(\d+))?/);
+ document.body.classList.toggle('bookmode',!!bm);
+ if(bm)return bookPage(bm[1]?+bm[1]:0);
  const rm=h.match(/^#\/rel(?:\/(\d+))?(?:\/(\d+))?/);
  if(rm)return relPage(rm[1]!=null?+rm[1]:null,rm[2]!=null?+rm[2]:null);
  const cm=h.match(/^#\/c\/(\d+)/);
@@ -338,6 +459,7 @@ window.onhashchange=route;
 $("#go").onclick=search;
 q.addEventListener("keydown",e=>{if(e.key==="Enter")search()});
 document.addEventListener("keydown",e=>{
+ if(document.body.classList.contains("bookmode")){if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")bkStep(1);else if(e.key==="ArrowLeft")bkStep(-1);return}
  const m=location.hash.match(/^#\/b\/(\w+)\/(\d+)/);
  if(!m||e.target.tagName==="INPUT")return;
  if(e.key==="ArrowRight")location.hash=`#/b/${m[1]}/${+m[2]+1}`;
