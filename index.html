@@ -312,6 +312,7 @@ function relPage(a0,b0){
 // ---------- 电子书：双页翻阅 ----------
 const CHAP=[[1,"封面"],[2,"编委与目录"],[38,"概述"],[41,"黄氏之源"],[48,"黄姓世系（总谱）"],[69,"天下黄姓出江夏"],[84,"虎公一至十代"],[91,"石庭世系（正文）"],[776,"编后"]];
 const LAND=new Set([83,88,91]); // 横版（地图等）页，原图是横向的
+const BKA={get a(){return localStorage.getItem("bk_anim")||"flip"},get sp(){return +localStorage.getItem("bk_speed")||650}};
 const BK={n:1,mode:"img",busy:false,single:false};
 function bkSize(){
  const W=innerWidth,Hh=innerHeight-150;BK.single=W<760;
@@ -347,12 +348,21 @@ function bkGo(target,dir){
  target=Math.max(1,Math.min(777,target));
  if(target===BK.n)return;
  const oldL=bkPair(BK.n),newL=bkPair(target);
- if(BK.single||BK.mode==="txt"&&false||oldL[0]===newL[0]&&oldL[1]===newL[1]){bkRender(target);return}
+ if(BK.single||oldL[0]===newL[0]&&oldL[1]===newL[1]||BKA.a==="none"){bkRender(target);return}
+ if(BKA.a==="slide"||BKA.a==="fade"){
+  const d=BKA.sp/2,be=$("#bkbook"),dr=target>BK.n?1:-1,sh=BKA.a==="slide"?60*dr:0;
+  BK.busy=true;
+  be.animate([{transform:"translateX(0)",opacity:1},{transform:`translateX(${-sh}px)`,opacity:0}],{duration:d,easing:"ease-in",fill:"forwards"}).onfinish=()=>{
+   bkRender(target);
+   be.animate([{transform:`translateX(${sh}px)`,opacity:0},{transform:"translateX(0)",opacity:1}],{duration:d,easing:"ease-out"}).onfinish=()=>{BK.busy=false};
+  };
+  return;
+ }
  dir=dir||(target>BK.n?1:-1);
  const sz=bkSize(),st=$("#bkst"),bookEl=$("#bkbook");
  const fl=document.createElement("div");
  const half=sz.pw;
- fl.className="flip "+(dir>0?"fw":"bw");fl.style.width=half+"px";fl.style.height=sz.ph+"px";
+ fl.className="flip "+(dir>0?"fw":"bw");fl.style.animationDuration=BKA.sp+"ms";fl.style.width=half+"px";fl.style.height=sz.ph+"px";
  const rect=bookEl.getBoundingClientRect(),srect=st.getBoundingClientRect();
  fl.style.left=(dir>0?(rect.left-srect.left+10+half):(rect.left-srect.left+10))+"px";
  const mk=(n)=>n?bkPageHTML(n,sz,"").replace('class="bkp ','class="bkp x '):bkPageHTML(null,sz,"");
@@ -363,7 +373,7 @@ function bkGo(target,dir){
   bookEl.innerHTML=bkPageHTML(newL[0],sz,"l")+bkPageHTML(oldL[1],sz,"r");
  }
  st.appendChild(fl);BK.busy=true;
- setTimeout(()=>{fl.remove();BK.busy=false;bkRender(target)},680);
+ setTimeout(()=>{fl.remove();BK.busy=false;bkRender(target)},BKA.sp+30);
 }
 function bkStep(d){const single=BK.single;const [L,R]=bkPair(BK.n);let t;
  if(single)t=BK.n+d;else if(d>0)t=(R||BK.n)+1;else t=(L||1)-1;
@@ -378,6 +388,8 @@ function bookPage(n0){
   <input type="range" id="bkrg" min="1" max="777" value="${start}">
   <input type="number" id="bkno" min="1" max="777" value="${start}"><button id="bkgo">跳转</button>
   <select id="bkch">${CHAP.map(c=>`<option value="${c[0]}">${c[1]}（${c[0]}）</option>`).join("")}</select>
+  <span class="bkm">翻页效果</span><select id="bkan">${[["flip","仿真翻页"],["slide","左右滑动"],["fade","淡入淡出"],["none","无动画"]].map(o=>`<option value="${o[0]}" ${BKA.a===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
+  <select id="bksp">${[[350,"快"],[650,"中"],[1100,"慢"],[1700,"很慢"]].map(o=>`<option value="${o[0]}" ${BKA.sp===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
   <button id="bkmd">${BK.mode==="img"?"切换为电子文字":"切换为原书扫描"}</button>
   ${last>1&&!n0?`<button id="bkrs">继续阅读：第 ${last} 页</button>`:""}
   <button id="bkfs">全屏</button><button onclick="location.hash=''">退出</button></div>
@@ -390,6 +402,7 @@ function bookPage(n0){
  $("#bkno").onkeydown=e=>{if(e.key==="Enter")bkGo(+e.target.value||1)};
  $("#bkrg").onchange=e=>bkGo(+e.target.value);
  $("#bkch").onchange=e=>bkGo(+e.target.value);
+ $("#bkan").onchange=e=>localStorage.setItem("bk_anim",e.target.value);$("#bksp").onchange=e=>localStorage.setItem("bk_speed",e.target.value);
  $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";bookPage(BK.n)};
  if($("#bkrs"))$("#bkrs").onclick=()=>bkGo(last);
  $("#bkfs").onclick=()=>{const el=document.documentElement;document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
