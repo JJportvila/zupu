@@ -328,10 +328,14 @@ function relPage(a0,b0){
  const label=i=>{const p=people[i];return `${p[0]} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+people[p[3]][0]:"父：无"} · ${p[2]}页${p[6]?" · 总谱":""}`};
  const bind=(k,inp,selEl)=>{
   const upd=()=>{const t=inp.value.trim();if(!t){selEl.style.display="none";return}
-   const m=[];people.forEach((p,i)=>{if(p[0]===t||(t.length>1&&p[0].includes(t)))m.push(i)});
+   const m=[];for(const k in people){const p=people[k];if(p[0]===t||(t.length>1&&p[0].includes(t)))m.push(+k)}
    m.sort((x,y)=>((people[x][6]?1:0)-(people[y][6]?1:0))||(people[x][0]===t?0:1)-(people[y][0]===t?0:1)||people[x][2]-people[y][2]);
    selEl.innerHTML=m.slice(0,60).map(i=>`<option value="${i}">${esc(label(i))}</option>`).join("");
    selEl.size=Math.min(8,Math.max(2,m.length));selEl.style.display=m.length?"":"none";
+   let nt=selEl.nextElementSibling;if(!nt||!nt.classList.contains("nf")){nt=document.createElement("div");nt.className="nf src";selEl.after(nt)}
+   if(!m.length){const sim=[];for(const k in people){const p=people[k];if(!p[6]&&p[0][0]===t[0]&&p[0]!==t){sim.push(+k);if(sim.length>=8)break}}
+    nt.innerHTML=`族谱里没有叫“${esc(t)}”的人。族谱主要记载男丁，女性和配偶大多没有单独条目；可以改搜她的丈夫、父亲或儿子。`+(sim.length?`<br>名字相近：`+sim.map(i=>`<a href="#" data-i="${i}">${esc(people[i][0])}（第${people[i][1]||"?"}代）</a>`).join("、"):"");
+    nt.querySelectorAll("a").forEach(a=>a.onclick=e=>{e.preventDefault();inp.value=people[+a.dataset.i][0];upd()})}else nt.innerHTML="";
    if(m.length){sel[k]=m[0];selEl.value=m[0]}};
   inp.oninput=upd;selEl.onchange=()=>{sel[k]=+selEl.value;inp.value=people[sel[k]][0]};
   if(sel[k]!=null){inp.value=people[sel[k]][0]}
