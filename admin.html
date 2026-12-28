@@ -254,8 +254,10 @@ function editor(id){
   <div>${kids.map(k=>`<span style="margin-right:10px"><a class="pl" data-go="${k}">${esc(nameOf(k))}</a><a data-det="${k}" title="从他的子女中移除（变成无父亲）" style="cursor:pointer;color:var(--bad)"> ✕</a></span>`).join("")||'<span class="mut">无</span>'}</div>
   ${sib.length?`<div class="mut" style="margin-top:6px">兄弟（${sib.length}）</div><div>${sib.map(k=>`<a class="pl" data-go="${k}" style="margin-right:10px">${esc(nameOf(k))}</a>`).join("")}</div>`:""}
   ${kids.length?`<div class="mut" style="margin-top:8px">后代共 ${descCount(id)} 人</div><ul class="tree">${treeHTML(id,0)}</ul>`:""}
- </div>${chartCard(id)}</div></div>`;
+ </div>${orphanCard(p)}${chartCard(id)}</div></div>`;
  bindScan(box,()=>editor(id));
+ box.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:+b.dataset.sf});apply(r);toast("已设置父亲","ok");const n=nextOrphan(id);if(n&&confirm("已设置。继续处理下一个没父亲的人吗？")){S.sel=n.id;S.scanPage=null}vPeople()}));
+ {const sk=box.querySelector("[data-skip]");if(sk)sk.onclick=()=>{const n=nextOrphan(id);if(n){S.sel=n.id;S.scanPage=null;vPeople()}}}
  {const cv=box.querySelector("#cv");if(cv){
   cv.querySelectorAll(".cn").forEach(g=>g.onclick=()=>{S.sel=+g.dataset.id;S.scanPage=null;vPeople()});
   const sel=cv.querySelector(".cn rect[fill='#8b2e1f']");if(sel){const r=sel.getBoundingClientRect(),c=cv.getBoundingClientRect();cv.scrollLeft+=r.left-c.left-c.width/2;cv.scrollTop+=r.top-c.top-60}
@@ -310,6 +312,15 @@ function chartSVG(rootId,D,selId){
    (n.hid?`<text x="${x+14}" y="${yy+h+13}" font-size="11" text-anchor="middle" fill="#8b2e1f">+${n.hid}</text>`:"")+`</g>`});
  return svg+"</svg>";
 }
+function orphanCard(p){
+ if(p.father||p.gen===1||p.lineage==="总谱")return "";
+ const L=suggestFathers(p);
+ return `<div class="card" style="border-left:4px solid var(--bad)"><b>这个人还没有父亲</b>
+  <div class="mut" style="margin:4px 0">${L.length?"书中有这些人的原文里把“"+esc(p.name)+"”列为子女，核对扫描页后点“设为父亲”：":"自动没找到合适的人。请对照左边扫描页，用上面“父亲 → 更换”手动选择。"}</div>
+  ${L.map(q=>`<div class="li" style="cursor:default"><b>${esc(q.name)}</b> <span class="mut">第${q.gen??"?"}代 · ${q.page??"?"}页</span><button style="float:right" data-sf="${q.id}">设为父亲</button><div class="mut">${esc(q.source.slice(0,70))}</div></div>`).join("")}
+  ${(()=>{const near=nearbyParents(p,new Set(L.map(x=>x.id)));return near.length?`<div class="mut" style="margin:8px 0 4px">附近（同页或前两页）的上一代人，仅供参考，请对照扫描页确认：</div>`+near.map(q=>`<div class="li" style="cursor:default"><b>${esc(q.name)}</b> <span class="mut">第${q.gen}代 · ${q.page}页</span><button style="float:right" data-sf="${q.id}">设为父亲</button><div class="mut">${esc(q.source.slice(0,70))}</div></div>`).join(""):""})()}
+  <div class="row" style="margin-top:6px"><button data-skip>跳过，看下一个没父亲的人 ›</button></div></div>`;
+}
 function chartCard(id){
  const A=anc(id);const top=(A.length&&S.up>0)?A[Math.max(0,A.length-S.up)]:id;
  return `<div class="card"><div class="row"><b>世系图</b>
@@ -317,6 +328,36 @@ function chartCard(id){
   <span class="mut">向下</span><select id="cdn">${[1,2,3,4,5,6].map(k=>`<option value="${k}" ${S.cd===k?"selected":""}>${k} 代</option>`).join("")}</select>
   <span class="mut">点图中名字可切换编辑对象；绿底=已核对，红框=没有父亲</span></div>
   <div id="cv" style="overflow:auto;max-height:520px;margin-top:6px">${chartSVG(top,S.cd+(top===id?0:A.length-A.indexOf(top)),id)}</div></div>`;
+}
+
+// ---------- 建议父亲：谁的原文里把这个人列为子女 ----------
+function suggestFathers(p){
+ const nm=p.name.replace(/[()（）]/g,"");if(!nm)return[];
+ const esc2=nm.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ const rx=new RegExp("(?:子|男)[：:，,][^。；;]*?(?:^|[、，,：:])"+esc2+"(?:公)?(?:[（(][^）)]*[）)])?(?=[、，,。；;女]|止|$)");
+ const out=[];
+ for(const q of P.values()){
+  if(q.id===p.id||q.lineage!==p.lineage)continue;
+  if(!q.source.includes(nm))continue;
+  if(!rx.test(q.source))continue;
+  if(p.gen!=null&&q.gen!=null&&q.gen!==p.gen-1)continue;
+  if(q.page!=null&&p.page!=null&&Math.abs(q.page-p.page)>40)continue;
+  out.push({q,d:Math.abs((q.page??0)-(p.page??0))*10+(q.id>p.id?5:0)+Math.abs(q.id-p.id)/1000});
+ }
+ return out.sort((a,b)=>a.d-b.d).slice(0,8).map(x=>x.q);
+}
+function nearbyParents(p,skip){
+ if(p.gen==null)return[];const out=[];
+ for(const q of P.values()){
+  if(q.id===p.id||q.lineage!==p.lineage||q.gen!==p.gen-1||skip.has(q.id))continue;
+  if(q.page==null||p.page==null||q.page>p.page||p.page-q.page>2)continue;
+  out.push(q);
+ }
+ return out.sort((a,b)=>Math.abs(a.id-p.id)-Math.abs(b.id-p.id)).slice(0,6);
+}
+function nextOrphan(from){
+ const L=[...P.values()].filter(p=>!p.father&&p.gen!==1&&p.lineage!=="总谱").sort((a,b)=>a.id-b.id);
+ return L.find(p=>p.id>from)||L[0]||null;
 }
 function treeHTML(id,d){return (C.get(id)||[]).map(k=>{const q=P.get(k);const n=(C.get(k)||[]).length;return `<li><a class="pl" data-go="${k}">${esc(q.name)}</a> <span class="mut">${q.gen??"?"}代</span>${n&&d<2?`<ul>${treeHTML(k,d+1)}</ul>`:n?` <span class="mut">…后代${descCount(k)}人</span>`:""}</li>`}).join("")}
 async function newPerson(father){
