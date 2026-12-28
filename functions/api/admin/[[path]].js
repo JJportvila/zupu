@@ -131,6 +131,26 @@ export async function onRequest({ request, env, params }) {
         return json({ ok: true, items: results });
       }
     }
+    if (a === "pics" && b && method === "PUT") {
+      const n = parseInt(b, 10);
+      if (!(n >= 1 && n <= 777)) return err("页码不对");
+      if (body.revert) {
+        await env.DB.prepare("DELETE FROM page_pics WHERE page=?").bind(n).run();
+        return json({ ok: true });
+      }
+      const bx = body.boxes;
+      if (!Array.isArray(bx) || bx.length > 12) return err("照片区域数量不对");
+      const clean = bx.map((r) => {
+        const o = { x: +r.x, y: +r.y, w: +r.w, h: +r.h };
+        if (![o.x, o.y, o.w, o.h].every((v) => Number.isFinite(v))) throw new Error("区域数值不对");
+        o.x = Math.min(0.98, Math.max(0, o.x)); o.y = Math.min(0.98, Math.max(0, o.y));
+        o.w = Math.min(1 - o.x, Math.max(0.02, o.w)); o.h = Math.min(1 - o.y, Math.max(0.02, o.h));
+        for (const k of Object.keys(o)) o[k] = Math.round(o[k] * 10000) / 10000;
+        return o;
+      });
+      await env.DB.prepare("INSERT OR REPLACE INTO page_pics(page,boxes,updated_at) VALUES(?,?,?)").bind(n, JSON.stringify(clean), now()).run();
+      return json({ ok: true });
+    }
     if (a === "page" && b) {
       const n = parseInt(b, 10);
       if (!(n >= 1 && n <= 5000)) return err("页码不对");

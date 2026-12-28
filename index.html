@@ -68,7 +68,7 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .flip.bw{transform-origin:right center;animation:bw .65s ease-in-out forwards}
 @keyframes fw{to{transform:rotateY(-180deg)}}@keyframes bw{to{transform:rotateY(180deg)}}
 .bkm{font-size:13px;color:#cdbfa8}
-.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}.bkz{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;font-size:13px;border-radius:14px;background:rgba(42,33,24,.85);color:#fff;border:0}.bkbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bkbox img{max-width:97vw;max-height:97vh}.pic img,.pic1,.prow img{display:block;margin:8px auto;max-width:100%;border:1px solid #e6dccb}.pl2{float:left;margin:2px 12px 6px 0;max-width:45%;border:1px solid #e6dccb}.prow{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.prow img{margin:0}.cap{text-align:center;font-weight:600;margin:6px 0}.para{margin:6px 0;text-indent:2em}.bkt .cap,.bkt .para{white-space:normal}
+.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}.bkz{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;font-size:13px;border-radius:14px;background:rgba(42,33,24,.85);color:#fff;border:0}.bkbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bkbox img{max-width:97vw;max-height:97vh}.cropd{background-repeat:no-repeat;border:1px solid #e6dccb;margin:8px auto}.prow .cropd{margin:0}.pic img,.pic1,.prow img{display:block;margin:8px auto;max-width:100%;border:1px solid #e6dccb}.pl2{float:left;margin:2px 12px 6px 0;max-width:45%;border:1px solid #e6dccb}.prow{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.prow img{margin:0}.cap{text-align:center;font-weight:600;margin:6px 0}.para{margin:6px 0;text-indent:2em}.bkt .cap,.bkt .para{white-space:normal}
 :root{--rfs:1;--rff:"Noto Serif SC","Songti SC","SimSun",serif;--rlh:1.8;--rbg:#fbf7ec;--rfg:#2b2118}
 .bkt{font-size:calc(var(--fs) * var(--rfs))!important;font-family:var(--rff);line-height:var(--rlh);background:var(--rbg)!important;color:var(--rfg)!important}
 .bkt .pf,.bkt .pn{color:var(--rfg);opacity:.55}
@@ -88,6 +88,19 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .edb .esc{overflow:auto;border:1px solid #e6dccb;background:#ddd}.edb .esc img{width:100%;display:block}
 .edb textarea{width:100%;height:100%;resize:none;padding:10px;font:16px/1.8 "Noto Serif SC","Songti SC","SimSun",serif;border:1px solid #e6dccb;border-radius:6px}
 @media(max-width:800px){.edb .ebd{grid-template-columns:1fr;grid-template-rows:200px 1fr}}
+
+.edb .tab{border-radius:14px}.edb .tab.on{background:#8b2e1f;color:#fff;border-color:#8b2e1f}
+.edb .mut2{color:#8a7a68;font-size:13px;padding:4px 0}
+.cvw{position:relative;line-height:0;user-select:none}.cvw img{width:100%;display:block}
+.bx{position:absolute;border:2px solid #e11;background:rgba(255,0,0,.08);cursor:move;touch-action:none;box-sizing:border-box}
+.bx.on{border-color:#06f;background:rgba(0,100,255,.14);z-index:2}
+.bx .bn{position:absolute;left:2px;top:2px;background:#06f;color:#fff;font:12px/1 sans-serif;padding:2px 5px;border-radius:3px}
+.hd{position:absolute;width:12px;height:12px;background:#fff;border:2px solid #06f;border-radius:2px;box-sizing:border-box;touch-action:none}
+.hd-nw{left:-7px;top:-7px;cursor:nwse-resize}.hd-n{left:calc(50% - 6px);top:-7px;cursor:ns-resize}.hd-ne{right:-7px;top:-7px;cursor:nesw-resize}
+.hd-e{right:-7px;top:calc(50% - 6px);cursor:ew-resize}.hd-se{right:-7px;bottom:-7px;cursor:nwse-resize}.hd-s{left:calc(50% - 6px);bottom:-7px;cursor:ns-resize}
+.hd-sw{left:-7px;bottom:-7px;cursor:nesw-resize}.hd-w{left:-7px;top:calc(50% - 6px);cursor:ew-resize}
+.ecp{overflow:auto;padding:4px 6px}.crow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:6px 0}
+.crow.on{border-color:#06f;background:#f0f6ff}.crow label{font-size:13px;color:#555}.crow input{width:64px;padding:3px 4px;font-size:13px}
 </style>
 </head>
 <body>
@@ -126,6 +139,7 @@ async function init(){
  // 后台修改：人工校对的页面文字 + 站点设置
  try{const ov=await (await fetch("/api/overlay")).json();
   for(const b of books)for(const pg of data[b.id])if(ov.edits[pg.p]!==undefined){const e=ov.edits[pg.p];pg.ed=1;if(MK.test(e)||/【图\d+】/.test(e)){pg.raw=e;pg.t=stripMk(e)}else pg.t=e}
+  PICOV=ov.pics||{};
   if(ov.reportEmail)REPORT="mailto:"+ov.reportEmail;}catch(e){}
  route();
 }
@@ -372,37 +386,104 @@ async function checkAdmin(){
 }
 function editPage(n,after){
  const bk=data.book;if(!bk)return;
- let cur=n;
+ let cur=n,mode="txt",boxes=null,sel=0;
  const m=document.createElement("div");m.className="edm";
- const draw=()=>{
-  const pg=bk[cur-1];
-  m.innerHTML=`<div class="edb"><div class="ehd"><b>编辑第 ${cur} 页文字</b>
-   <button data-d="-1">‹ 上一页</button><button data-d="1">下一页 ›</button>
-   <span style="color:#8a7a68;font-size:13px">${pg.ed?"本页有人工修改":"OCR 原文"}${PICS[cur]?"　· 本页有照片，用【图1】【图2】标记，保留、移动这些标记行就保留照片位置；删掉则照片隐藏":""}</span>
-   <span style="flex:1"></span><a href="/admin#page=${cur}" target="_blank" style="font-size:13px">在后台详细编辑（含人物）↗</a>
-   <button id="edrv">还原为 OCR 原文</button><button id="edsv" class="pri">保存</button><button id="edcl">关闭</button></div>
-   <div class="ebd"><div class="esc"><img src="/api/admin/hd/${cur}" onerror="this.src='img/book/${String(cur).padStart(4,"0")}.jpg'"></div>
-   <textarea id="edtx" spellcheck="false">${esc(PICS[cur]?(pg.ed&&pg.raw?pg.raw:(pg.ed?pg.t:picLines(cur))):pg.t)}</textarea></div></div>`;
-  m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cur=Math.max(1,Math.min(777,cur+ +b.dataset.d));draw()});
+ const api=(path,body)=>fetch("/api/admin/"+path,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify(body)}).then(x=>x.json()).catch(()=>({ok:false,error:"网络错误"}));
+ const imgUrl=c=>`/api/admin/hd/${c}`,imgFb=c=>`img/book/${String(c).padStart(4,"0")}.jpg`;
+ const hdr=(pg)=>`<div class="ehd"><b>第 ${cur} 页</b>
+   <button data-d="-1">‹</button><button data-d="1">›</button>
+   <button class="tab ${mode==="txt"?"on":""}" data-m="txt">文字</button><button class="tab ${mode==="crop"?"on":""}" data-m="crop">照片裁切</button>
+   <span style="flex:1"></span><a href="/admin#page=${cur}" target="_blank" style="font-size:13px">后台详细编辑 ↗</a>
+   ${mode==="txt"?'<button id="edrv">还原为 OCR 原文</button><button id="edsv" class="pri">保存</button>':'<button id="cadd">+ 新增区域</button><button id="cdel">删除选中</button><button id="crv">恢复自动识别</button><button id="csv" class="pri">保存裁切</button>'}
+   <button id="edcl">关闭</button></div>`;
+ const bind=()=>{
+  m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cur=Math.max(1,Math.min(777,cur+ +b.dataset.d));boxes=null;sel=0;draw()});
+  m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
   m.querySelector("#edcl").onclick=()=>{m.remove();if(after)after()};
+ };
+ const drawTxt=()=>{
+  const pg=bk[cur-1];
+  m.innerHTML=`<div class="edb">${hdr(pg)}
+   <div class="mut2">${pg.ed?"本页有人工修改":"OCR 原文"}${PICS[cur]||PICOV[cur]?"　· 本页有照片，用【图1】【图2】标记位置：保留、移动标记行就保留照片，删掉则隐藏":""}</div>
+   <div class="ebd"><div class="esc"><img src="${imgUrl(cur)}" onerror="this.onerror=null;this.src='${imgFb(cur)}'"></div>
+   <textarea id="edtx" spellcheck="false">${esc((PICS[cur]||PICOV[cur])?(pg.ed&&pg.raw?pg.raw:(pg.ed?pg.t:picLines(cur))):pg.t)}</textarea></div></div>`;
+  bind();
   m.querySelector("#edsv").onclick=async()=>{
    const t=m.querySelector("#edtx").value;
-   const r=await fetch("/api/admin/page/"+cur,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify({text:t})}).then(x=>x.json()).catch(()=>({ok:false,error:"网络错误"}));
+   const r=await api("page/"+cur,{text:t});
    if(!r.ok){alert("保存失败："+(r.error||"未知错误"));return}
-   if(/【图\d+】/.test(t)){pg.raw=t;pg.t=stripMk(t)}else{pg.raw=undefined;pg.t=t}pg.ed=1;if(after)after();draw();
+   if(/【图\d+】/.test(t)){pg.raw=t;pg.t=stripMk(t)}else{pg.raw=undefined;pg.t=t}pg.ed=1;if(after)after();drawTxt();
    const b=m.querySelector("#edsv");b.textContent="已保存 ✓";setTimeout(()=>{const x=m.querySelector("#edsv");if(x)x.textContent="保存"},1500);
   };
   m.querySelector("#edrv").onclick=async()=>{
-   if(!confirm("还原为 OCR 原文？你对这一页的修改会丢失。"))return;
-   const r=await fetch("/api/admin/page/"+cur,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify({revert:true})}).then(x=>x.json()).catch(()=>({ok:false}));
+   if(!confirm("还原为 OCR 原文？你对这一页文字的修改会丢失。"))return;
+   const r=await api("page/"+cur,{revert:true});
    if(!r.ok){alert("还原失败");return}
    try{const fresh=await (await fetch("data/book.json?v="+Date.now())).json();pg.t=fresh[cur-1].t}catch(e){}
-   pg.ed=0;pg.raw=undefined;if(after)after();draw();
+   pg.ed=0;pg.raw=undefined;if(after)after();drawTxt();
   };
  };
+ const drawCrop=()=>{
+  if(!boxes)boxes=(PICOV[cur]||picImgs(cur)).map(b=>({x:b.x,y:b.y,w:b.w,h:b.h}));
+  if(sel>=boxes.length)sel=Math.max(0,boxes.length-1);
+  const pc=v=>(v*100).toFixed(2)+"%";
+  m.innerHTML=`<div class="edb">${hdr()}
+   <div class="mut2">${PICOV[cur]?"本页使用手动设置的照片区域":"本页是自动识别的照片区域"} · 拖动红框移动，拖动边上的白点改大小；也可以在右边直接输入百分比。点“保存裁切”后前台约 30 秒更新。</div>
+   <div class="ebd"><div class="esc"><div class="cvw" id="cvw"><img id="cim" src="${imgUrl(cur)}" onerror="this.onerror=null;this.src='${imgFb(cur)}'" draggable="false">
+    ${boxes.map((b,i)=>`<div class="bx ${i===sel?"on":""}" data-i="${i}" style="left:${pc(b.x)};top:${pc(b.y)};width:${pc(b.w)};height:${pc(b.h)}"><span class="bn">${i+1}</span>${["nw","n","ne","e","se","s","sw","w"].map(h=>`<i class="hd hd-${h}" data-h="${h}"></i>`).join("")}</div>`).join("")}</div></div>
+   <div class="ecp"><b>照片区域（共 ${boxes.length} 个）</b>
+    ${boxes.map((b,i)=>`<div class="crow ${i===sel?"on":""}" data-r="${i}"><b>${i+1}</b>${["x","y","w","h"].map(k=>`<label>${{x:"左",y:"上",w:"宽",h:"高"}[k]}<input type="number" step="0.5" min="0" max="100" data-k="${k}" value="${(b[k]*100).toFixed(1)}">%</label>`).join("")}</div>`).join("")||'<div class="mut2">没有照片区域。点上方“+ 新增区域”添加。</div>'}
+    <div class="mut2" style="margin-top:8px">左、上是区域左上角离页面左边、上边的距离；宽、高是区域大小，都是占整页的百分比。保存后，这一页文字里的【图N】标记按从上到下的顺序对应这些区域。</div></div></div></div>`;
+  bind();
+  const cvw=m.querySelector("#cvw");
+  const upd=(i)=>{const el=cvw.querySelector(`.bx[data-i="${i}"]`),b=boxes[i];if(!el)return;
+   el.style.left=pc(b.x);el.style.top=pc(b.y);el.style.width=pc(b.w);el.style.height=pc(b.h);
+   const r=m.querySelector(`.crow[data-r="${i}"]`);if(r)r.querySelectorAll("[data-k]").forEach(inp=>inp.value=(b[inp.dataset.k]*100).toFixed(1))};
+  const pick=i=>{sel=i;cvw.querySelectorAll(".bx").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));m.querySelectorAll(".crow").forEach(e=>e.classList.toggle("on",+e.dataset.r===i))};
+  cvw.addEventListener("pointerdown",e=>{
+   const bxEl=e.target.closest(".bx");if(!bxEl)return;
+   e.preventDefault();const i=+bxEl.dataset.i;pick(i);
+   const h=e.target.dataset.h||null,rect=cvw.getBoundingClientRect(),b0={...boxes[i]},sx=e.clientX,sy=e.clientY;
+   bxEl.setPointerCapture&&bxEl.setPointerCapture(e.pointerId);
+   const mv=ev=>{
+    const dx=(ev.clientX-sx)/rect.width,dy=(ev.clientY-sy)/rect.height,b=boxes[i],MN=0.02;
+    if(!h){b.x=Math.min(1-b0.w,Math.max(0,b0.x+dx));b.y=Math.min(1-b0.h,Math.max(0,b0.y+dy))}
+    else{let x0=b0.x,y0=b0.y,x1=b0.x+b0.w,y1=b0.y+b0.h;
+     if(h.includes("w"))x0=Math.min(x1-MN,Math.max(0,x0+dx));
+     if(h.includes("e"))x1=Math.max(x0+MN,Math.min(1,x1+dx));
+     if(h.includes("n"))y0=Math.min(y1-MN,Math.max(0,y0+dy));
+     if(h.includes("s"))y1=Math.max(y0+MN,Math.min(1,y1+dy));
+     b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0}
+    upd(i)};
+   const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up)};
+   document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
+  });
+  m.querySelectorAll(".crow").forEach(r=>{const i=+r.dataset.r;
+   r.onclick=()=>pick(i);
+   r.querySelectorAll("[data-k]").forEach(inp=>inp.onchange=()=>{
+    const b=boxes[i],k=inp.dataset.k;let v=Math.max(0,Math.min(100,+inp.value||0))/100;
+    if(k==="x")b.x=Math.min(v,1-0.02);if(k==="y")b.y=Math.min(v,1-0.02);
+    if(k==="w")b.w=Math.max(0.02,v);if(k==="h")b.h=Math.max(0.02,v);
+    b.w=Math.min(b.w,1-b.x);b.h=Math.min(b.h,1-b.y);upd(i);pick(i)});
+  });
+  m.querySelector("#cadd").onclick=()=>{boxes.push({x:0.2,y:0.2,w:0.6,h:0.3});sel=boxes.length-1;drawCrop()};
+  m.querySelector("#cdel").onclick=()=>{if(!boxes.length)return;boxes.splice(sel,1);sel=0;drawCrop()};
+  m.querySelector("#csv").onclick=async()=>{
+   const r=await api("pics/"+cur,{boxes});
+   if(!r.ok){alert("保存失败："+(r.error||"未知错误"));return}
+   PICOV[cur]=boxes.map(b=>({...b}));if(after)after();drawCrop();
+   const b=m.querySelector("#csv");b.textContent="已保存 ✓";setTimeout(()=>{const x=m.querySelector("#csv");if(x)x.textContent="保存裁切"},1500);
+  };
+  m.querySelector("#crv").onclick=async()=>{
+   if(!confirm("恢复为自动识别的照片区域？你手动设置的区域会丢失。"))return;
+   const r=await api("pics/"+cur,{revert:true});
+   if(!r.ok){alert("还原失败");return}
+   delete PICOV[cur];boxes=null;if(after)after();drawCrop();
+  };
+ };
+ const draw=()=>mode==="crop"?drawCrop():drawTxt();
  draw();document.body.appendChild(m);
 }
-
 // ---------- 电子书：双页翻阅 ----------
 const CHAP=[[1,"封面"],[2,"编委与目录"],[38,"概述"],[41,"黄氏之源"],[48,"黄姓世系（总谱）"],[69,"天下黄姓出江夏"],[84,"虎公一至十代"],[91,"石庭世系（正文）"],[776,"编后"]];
 const LAND=new Set([83,88,91]); // 横版（地图等）页，原图是横向的
@@ -423,7 +504,7 @@ function bkPageHTML(n,sz,cls){
  if(!n)return `<div class="bkp blank ${cls}" style="width:${sz.pw}px;height:${sz.ph}px"></div>`;
  const pad=String(n).padStart(4,"0");
  const land=LAND.has(n);
- const body=BK.mode==="img"?`<img src="img/book/${pad}.jpg" alt="第${n}页" draggable="false" ${land?'style="object-fit:contain;background:#fbf7ec"':""}>${land?`<button class="bkz" data-z="${n}">🔍 横版页，点此放大</button>`:""}`:`<div class="bkt" style="--fs:${Math.max(11,Math.round(sz.pw/25))}px">${(()=>{const t=data.book&&data.book[n-1]?data.book[n-1].t:"";return (t||PICS[n])?bodyHTML(t,[],n):"<span style='color:#8a7a68'>（本页无文字，可能是图片页）</span>"})()}</div>`;
+ const body=BK.mode==="img"?`<img src="img/book/${pad}.jpg" alt="第${n}页" draggable="false" ${land?'style="object-fit:contain;background:#fbf7ec"':""}>${land?`<button class="bkz" data-z="${n}">🔍 横版页，点此放大</button>`:""}`:`<div class="bkt" style="--fs:${Math.max(11,Math.round(sz.pw/25))}px">${(()=>{const t=data.book&&data.book[n-1]?data.book[n-1].t:"";return (t||PICS[n]||PICOV[n])?bodyHTML(t,[],n):"<span style='color:#8a7a68'>（本页无文字，可能是图片页）</span>"})()}</div>`;
  return `<div class="bkp ${cls}" data-n="${n}" style="width:${sz.pw}px;height:${sz.ph}px">${body}</div>`;
 }
 function bkRender(n,keepFlip){
@@ -554,9 +635,25 @@ function splitPage(t){
 }
 
 const MK=/^\s*【图(\d+)】\s*$/;
-function picImgs(n){return PICS[n]?PICS[n].b.filter(b=>b.i!==undefined):[]}
+let PICOV={}; // 管理员手动设置的照片区域（占整页的比例）：{页码:[{x,y,w,h}]}
+const PGW=910,PGH=1285;
+function effBlocks(n){ // 当前有效的块：文字块 + 照片块（有手动区域就用手动的）
+ const m=PICS[n]||{b:[]};
+ if(!PICOV[n])return m.b;
+ const t=m.b.filter(b=>b.t!==undefined);
+ const im=PICOV[n].map(r=>({i:`img/book/${String(n).padStart(4,"0")}.jpg`,box:1,x:r.x,y:r.y,w:r.w,h:r.h}));
+ return t.concat(im).sort((p,q)=>p.y-q.y);
+}
+function picImgs(n){return effBlocks(n).filter(b=>b.i!==undefined)}
 function picLines(n){ // 把带照片的页转成可编辑文字：照片用【图N】标记
- let k=0;return PICS[n].b.map(b=>b.i!==undefined?`【图${++k}】`:b.t).join("\n");
+ let k=0;return effBlocks(n).map(b=>b.i!==undefined?`【图${++k}】`:b.t).join("\n");
+}
+// 一张照片的 HTML：自动裁好的小图直接用；手动区域用整页图 + CSS 裁剪
+function picEl(b,wpct,cls,extra){
+ if(!b.box)return `<img class="${cls}" src="${b.i}" style="width:${wpct}%${extra||""}">`;
+ const asp=(b.w*PGW)/(b.h*PGH);
+ const px=b.w>=0.999?0:b.x/(1-b.w)*100,py=b.h>=0.999?0:b.y/(1-b.h)*100;
+ return `<div class="${cls} cropd" style="width:${wpct}%;aspect-ratio:${asp.toFixed(4)};background-image:url(${b.i});background-size:${(100/b.w).toFixed(2)}% ${(100/b.h).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%${extra||""}"></div>`;
 }
 function rawToBlocks(n,raw){
  const imgs=picImgs(n),L=raw.split("\n").map(x=>x.trim()).filter(x=>x!=="");
@@ -572,9 +669,9 @@ function rawToBlocks(n,raw){
 }
 const stripMk=t=>t.replace(/^\s*【图\d+】\s*\n?/gm,"");
 function picHTML(n,terms,over){
- const m=PICS[n];if(!m)return null;
- if(m.full&&!over)return `<div class="pic"><img src="${m.b[0].i}" alt="第${n}页图片"></div>`;
- const B=over||m.b.slice();let head="",folio="";
+ const m=PICS[n]||{b:[]};
+ if(m.full&&!over&&!PICOV[n])return `<div class="pic"><img src="${m.b[0].i}" alt="第${n}页图片"></div>`;
+ const B=over||effBlocks(n).slice();let head="",folio="";
  if(B.length&&B[0].t!==undefined&&B[0].y<0.075)head=B.shift().t;
  if(B.length&&B[B.length-1].t!==undefined&&B[B.length-1].y>0.92&&/^[—\-\s\d]{1,6}$/.test(B[B.length-1].t))folio=B.pop().t.replace(/[—\-\s]/g,"");
  let h=head?`<div class="ph">${hl(head,terms)}</div>`:"";
@@ -583,16 +680,20 @@ function picHTML(n,terms,over){
   if(b.t!==undefined){
    const cap=b.t.length<=26&&((B[i-1]&&B[i-1].i)||(B[i+1]&&B[i+1].i));
    h+=`<div class="${cap?"cap":"para"}">${hl(b.t,terms)}</div>`;continue}
-  // 同一水平带上的多张图并排
   const row=[b];while(B[i+1]&&B[i+1].i&&Math.abs(B[i+1].y-b.y)<0.03){row.push(B[i+1]);i++}
-  if(row.length>1){const tot=row.reduce((a,x)=>a+x.w,0);h+=`<div class="prow">${row.map(x=>`<img src="${x.i}" style="width:${(x.w/tot*100).toFixed(1)}%">`).join("")}</div>`}
+  if(row.length>1){const tot=row.reduce((a,x)=>a+x.w,0);h+=`<div class="prow">${row.map(x=>picEl(x,(x.w/tot*100).toFixed(1),"prowi")).join("")}</div>`}
   else{const nar=b.w<0.45&&B[i+1]&&B[i+1].t!==undefined&&B[i+1].y<b.y+b.h;
-   h+=`<img class="${nar?"pl2":"pic1"}" src="${b.i}" style="width:${Math.min(100,Math.round(b.w/0.88*100))}%">`}
+   h+=picEl(b,Math.min(100,Math.round(b.w/0.88*100)),nar?"pl2":"pic1")}
  }
  return h+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"");
 }
 function bodyHTML(t,terms,n){
- if(n&&PICS[n]){const pg=data.book&&data.book[n-1];if(!(pg&&pg.ed)){const r=picHTML(n,terms);if(r)return r}else if(pg.raw){const r=picHTML(n,terms,rawToBlocks(n,pg.raw));if(r)return r}}
+ if(n&&(PICS[n]||PICOV[n])){const pg=data.book&&data.book[n-1];
+  if(!PICS[n]){ // 本页没有自动识别的照片，只有手动区域：照片放最上面，文字照常
+   const top=PICOV[n].map(r=>picEl({i:`img/book/${String(n).padStart(4,"0")}.jpg`,box:1,...r},Math.min(100,Math.round(r.w/0.88*100)),"pic1")).join("");
+   const {head,body,folio}=splitPage(t);
+   return (head?`<div class="ph">${hl(head,terms)}</div>`:"")+top+hl(body,terms)+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"");}
+  if(!(pg&&pg.ed)){const r=picHTML(n,terms);if(r)return r}else if(pg.raw){const r=picHTML(n,terms,rawToBlocks(n,pg.raw));if(r)return r}}
  const {head,body,folio}=splitPage(t);
  return (head?`<div class="ph">${hl(head,terms)}</div>`:"")+hl(body,terms)+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"");
 }
@@ -608,7 +709,7 @@ function view(id,p,qs){
   <button onclick="location.hash='#/b/${id}/${p+1}'">下一页 ›</button>
   <button onclick="rsSet('fs',Math.max(70,RS.fs-10));">A−</button><button onclick="rsSet('fs',Math.min(260,RS.fs+10));">A+</button> 跳到 <input id="jp" type="number" min="1" max="${b.n}" value="${p}"><button onclick="location.hash='#/b/${id}/'+$('#jp').value">前往</button> ${rep} <button id="vked" style="display:none">✎ 编辑本页</button></div>
   <div class="viewer"><a href="img/${id}/${String(p).padStart(4,"0")}.jpg" target="_blank"><img src="img/${id}/${String(p).padStart(4,"0")}.jpg" alt="原书扫描页"></a>
-  <div class="txt">${pg.t||PICS[p]?bodyHTML(pg.t,terms,p):"（本页无文字，可能是图片页）"}</div></div>`;
+  <div class="txt">${pg.t||PICS[p]||PICOV[p]?bodyHTML(pg.t,terms,p):"（本页无文字，可能是图片页）"}</div></div>`;
  window.scrollTo(0,0);
  checkAdmin().then(a=>{const b=$("#vked");if(b&&a){b.style.display="";b.onclick=()=>editPage(p,()=>view(id,p,qs))}});
 }
