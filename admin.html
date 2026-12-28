@@ -401,7 +401,7 @@ function vPage(){
   c.querySelector("[data-go]").onclick=()=>{S.sel=id;S.scanPage=n;view="people";document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="people"));render()};
   c.querySelector("[data-chf]").onclick=()=>{const p=P.get(id);pick({title:"选择父亲",gen:p.gen?p.gen-1:null,exclude:new Set([id]),onPick:fid=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:fid});apply(r);vPage()})})};
  });
- m.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>window.open("/?v="+Date.now()+"#/book/"+n+"?edit="+b.dataset.ed,"_blank"));
+ m.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openEmbed(n,b.dataset.ed));
  $("#vall").onclick=()=>guard(async()=>{for(const p of L)if(p.status!=="verified")apply(await api("PATCH","person/"+p.id,{status:"verified"}));toast("本页已全部标记","ok");vPage()});
  $("#addp").onclick=()=>{const nm=prompt("姓名：");if(!nm)return;const g=prompt("第几代？","");pick({title:"选择他的父亲（找不到可取消，之后再接）",gen:g?+g-1:null,onPick:fid=>mk(fid),});
   const mk=fid=>guard(async()=>{const r=await api("POST","person",{name:nm,father_id:fid,generation:g?+g:undefined,page:n});apply(r);vPage()})};
@@ -416,6 +416,16 @@ function bindCmp(root,n){
  root.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));vPage()});
 }
 
+// ---------- 在后台页面内嵌编辑窗口（文字 + 照片裁切）----------
+function openEmbed(n,mode){
+ const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:#fff;z-index:200";
+ o.innerHTML=`<iframe src="/?embed=1&v=${Date.now()}#/book/${n}?edit=${mode}" style="width:100%;height:100%;border:0"></iframe>`;
+ document.body.appendChild(o);
+ const h=async e=>{if(e.origin===location.origin&&e.data&&e.data.zupu==="edit-close"){window.removeEventListener("message",h);o.remove();
+   try{const pe=await api("GET","pages");pageEdits=new Map(pe.items.map(x=>[x.page,x.text]));PICOV=(await (await fetch("/api/overlay?v="+Date.now())).json()).pics||{}}catch(err){}
+   render()}};
+ window.addEventListener("message",h);
+}
 // ---------- 页面文字 ----------
 function vText(){
  if(!S.tp)S.tp=66;const n=S.tp;const m=$("#main");
@@ -431,7 +441,7 @@ function vText(){
  m.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const d=b.dataset.cm;S.tp=Math.min(777,Math.max(1,d==="go"?+m.querySelector("#cmgo").value||1:n+ +d));vText()});
  m.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));vText()});
  m.querySelectorAll("[data-pg]").forEach(a=>a.onclick=()=>{S.tp=+a.dataset.pg;vText()});
- m.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>window.open("/?v="+Date.now()+"#/book/"+n+"?edit="+b.dataset.ed,"_blank"));
+ m.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openEmbed(n,b.dataset.ed));
  $("#stx").onclick=()=>guard(async()=>{const t=$("#tx").value;await api("PUT","page/"+n,{text:t});if(book[n-1]&&t===book[n-1].t){pageEdits.delete(n)}else pageEdits.set(n,t);toast("已保存，前台约 1 分钟内更新","ok");vText()});
  $("#rtx").onclick=()=>{if(confirm("还原为 OCR 原文？"))guard(async()=>{await api("PUT","page/"+n,{revert:true});pageEdits.delete(n);vText()})};
 }

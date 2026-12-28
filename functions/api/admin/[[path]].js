@@ -142,10 +142,12 @@ export async function onRequest({ request, env, params }) {
       if (!Array.isArray(bx) || bx.length > 12) return err("照片区域数量不对");
       const clean = bx.map((r) => {
         const o = { x: +r.x, y: +r.y, w: +r.w, h: +r.h };
+        const rot = [0, 90, 180, 270].includes(+r.r) ? +r.r : 0;
         if (![o.x, o.y, o.w, o.h].every((v) => Number.isFinite(v))) throw new Error("区域数值不对");
         o.x = Math.min(0.98, Math.max(0, o.x)); o.y = Math.min(0.98, Math.max(0, o.y));
         o.w = Math.min(1 - o.x, Math.max(0.02, o.w)); o.h = Math.min(1 - o.y, Math.max(0.02, o.h));
         for (const k of Object.keys(o)) o[k] = Math.round(o[k] * 10000) / 10000;
+        if (rot) o.r = rot;
         return o;
       });
       await env.DB.prepare("INSERT OR REPLACE INTO page_pics(page,boxes,updated_at) VALUES(?,?,?)").bind(n, JSON.stringify(clean), now()).run();

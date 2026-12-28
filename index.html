@@ -101,7 +101,7 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .hd-sw{left:-7px;bottom:-7px;cursor:nesw-resize}.hd-w{left:-7px;top:calc(50% - 6px);cursor:ew-resize}
 .ecp{overflow:auto;padding:4px 6px}.crow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:6px 0}
 .crow.on{border-color:#06f;background:#f0f6ff}.crow label{font-size:13px;color:#555}.crow input{width:64px;padding:3px 4px;font-size:13px}
-</style>
+body.embed .edm{background:#fff}body.embed header,body.embed .bkw>*:not(.edm){visibility:hidden}</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -394,12 +394,12 @@ function editPage(n,after,startMode){
    <button data-d="-1">‹</button><button data-d="1">›</button>
    <button class="tab ${mode==="txt"?"on":""}" data-m="txt">文字</button><button class="tab ${mode==="crop"?"on":""}" data-m="crop">照片裁切</button>
    <span style="flex:1"></span><a href="/admin#page=${cur}" target="_blank" style="font-size:13px">后台详细编辑 ↗</a>
-   ${mode==="txt"?'<button id="edrv">还原为 OCR 原文</button><button id="edsv" class="pri">保存</button>':'<button id="cadd">+ 新增区域</button><button id="cdel">删除选中</button><button id="crv">恢复自动识别</button><button id="csv" class="pri">保存裁切</button>'}
+   ${mode==="txt"?'<button id="edrv">还原为 OCR 原文</button><button id="edsv" class="pri">保存</button>':'<button id="cadd">+ 新增区域</button><button id="crot">↻ 旋转选中</button><button id="cdel">删除选中</button><button id="crv">恢复自动识别</button><button id="csv" class="pri">保存裁切</button>'}
    <button id="edcl">关闭</button></div>`;
  const bind=()=>{
   m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cur=Math.max(1,Math.min(777,cur+ +b.dataset.d));boxes=null;sel=0;draw()});
   m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
-  m.querySelector("#edcl").onclick=()=>{m.remove();if(after)after()};
+  m.querySelector("#edcl").onclick=()=>{m.remove();if(after)after();if(window.parent!==window)window.parent.postMessage({zupu:"edit-close"},location.origin)};
  };
  const drawTxt=()=>{
   const pg=bk[cur-1];
@@ -424,22 +424,25 @@ function editPage(n,after,startMode){
   };
  };
  const drawCrop=()=>{
-  if(!boxes)boxes=(PICOV[cur]||picImgs(cur)).map(b=>({x:b.x,y:b.y,w:b.w,h:b.h}));
+  if(!boxes)boxes=(PICOV[cur]||picImgs(cur)).map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,r:b.r||0}));
   if(sel>=boxes.length)sel=Math.max(0,boxes.length-1);
   const pc=v=>(v*100).toFixed(2)+"%";
   m.innerHTML=`<div class="edb">${hdr()}
    <div class="mut2">${PICOV[cur]?"本页使用手动设置的照片区域":"本页是自动识别的照片区域"} · 拖动红框移动，拖动边上的白点改大小；也可以在右边直接输入百分比。点“保存裁切”后前台约 30 秒更新。</div>
    <div class="ebd"><div class="esc"><div class="cvw" id="cvw"><img id="cim" src="${imgUrl(cur)}" onerror="this.onerror=null;this.src='${imgFb(cur)}'" draggable="false">
-    ${boxes.map((b,i)=>`<div class="bx ${i===sel?"on":""}" data-i="${i}" style="left:${pc(b.x)};top:${pc(b.y)};width:${pc(b.w)};height:${pc(b.h)}"><span class="bn">${i+1}</span>${["nw","n","ne","e","se","s","sw","w"].map(h=>`<i class="hd hd-${h}" data-h="${h}"></i>`).join("")}</div>`).join("")}</div></div>
+    ${boxes.map((b,i)=>`<div class="bx ${i===sel?"on":""}" data-i="${i}" style="left:${pc(b.x)};top:${pc(b.y)};width:${pc(b.w)};height:${pc(b.h)}"><span class="bn">${i+1}${b.r?" ↻"+b.r:""}</span>${["nw","n","ne","e","se","s","sw","w"].map(h=>`<i class="hd hd-${h}" data-h="${h}"></i>`).join("")}</div>`).join("")}</div></div>
    <div class="ecp"><b>照片区域（共 ${boxes.length} 个）</b>
     ${boxes.map((b,i)=>`<div class="crow ${i===sel?"on":""}" data-r="${i}"><b>${i+1}</b>${["x","y","w","h"].map(k=>`<label>${{x:"左",y:"上",w:"宽",h:"高"}[k]}<input type="number" step="0.5" min="0" max="100" data-k="${k}" value="${(b[k]*100).toFixed(1)}">%</label>`).join("")}</div>`).join("")||'<div class="mut2">没有照片区域。点上方“+ 新增区域”添加。</div>'}
+    <div class="mut2" style="margin-top:8px">选中区域的预览（旋转后的效果）：</div><div id="cprev" style="max-width:260px"></div>
     <div class="mut2" style="margin-top:8px">左、上是区域左上角离页面左边、上边的距离；宽、高是区域大小，都是占整页的百分比。保存后，这一页文字里的【图N】标记按从上到下的顺序对应这些区域。</div></div></div></div>`;
   bind();
   const cvw=m.querySelector("#cvw");
   const upd=(i)=>{const el=cvw.querySelector(`.bx[data-i="${i}"]`),b=boxes[i];if(!el)return;
    el.style.left=pc(b.x);el.style.top=pc(b.y);el.style.width=pc(b.w);el.style.height=pc(b.h);
    const r=m.querySelector(`.crow[data-r="${i}"]`);if(r)r.querySelectorAll("[data-k]").forEach(inp=>inp.value=(b[inp.dataset.k]*100).toFixed(1))};
-  const pick=i=>{sel=i;cvw.querySelectorAll(".bx").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));m.querySelectorAll(".crow").forEach(e=>e.classList.toggle("on",+e.dataset.r===i))};
+  const prev=()=>{const b=boxes[sel],pv=m.querySelector("#cprev");if(!pv)return;pv.innerHTML=b?picEl({i:imgFb(cur),box:1,...b},100,"pic1"):""};
+  prev();
+  const pick=i=>{sel=i;prev();cvw.querySelectorAll(".bx").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));m.querySelectorAll(".crow").forEach(e=>e.classList.toggle("on",+e.dataset.r===i))};
   cvw.addEventListener("pointerdown",e=>{
    const bxEl=e.target.closest(".bx");if(!bxEl)return;
    e.preventDefault();const i=+bxEl.dataset.i;pick(i);
@@ -454,7 +457,7 @@ function editPage(n,after,startMode){
      if(h.includes("n"))y0=Math.min(y1-MN,Math.max(0,y0+dy));
      if(h.includes("s"))y1=Math.max(y0+MN,Math.min(1,y1+dy));
      b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0}
-    upd(i)};
+    upd(i);prev()};
    const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up)};
    document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
   });
@@ -466,6 +469,7 @@ function editPage(n,after,startMode){
     if(k==="w")b.w=Math.max(0.02,v);if(k==="h")b.h=Math.max(0.02,v);
     b.w=Math.min(b.w,1-b.x);b.h=Math.min(b.h,1-b.y);upd(i);pick(i)});
   });
+  m.querySelector("#crot").onclick=()=>{if(!boxes[sel])return;boxes[sel].r=((boxes[sel].r||0)+90)%360;drawCrop()};
   m.querySelector("#cadd").onclick=()=>{boxes.push({x:0.2,y:0.2,w:0.6,h:0.3});sel=boxes.length-1;drawCrop()};
   m.querySelector("#cdel").onclick=()=>{if(!boxes.length)return;boxes.splice(sel,1);sel=0;drawCrop()};
   m.querySelector("#csv").onclick=async()=>{
@@ -641,7 +645,7 @@ function effBlocks(n){ // 当前有效的块：文字块 + 照片块（有手动
  const m=PICS[n]||{b:[]};
  if(!PICOV[n])return m.b;
  const t=m.b.filter(b=>b.t!==undefined);
- const im=PICOV[n].map(r=>({i:`img/book/${String(n).padStart(4,"0")}.jpg`,box:1,x:r.x,y:r.y,w:r.w,h:r.h}));
+ const im=PICOV[n].map(r=>({i:`img/book/${String(n).padStart(4,"0")}.jpg`,box:1,x:r.x,y:r.y,w:r.w,h:r.h,r:r.r||0}));
  return t.concat(im).sort((p,q)=>p.y-q.y);
 }
 function picImgs(n){return effBlocks(n).filter(b=>b.i!==undefined)}
@@ -649,11 +653,15 @@ function picLines(n){ // 把带照片的页转成可编辑文字：照片用【�
  let k=0;return effBlocks(n).map(b=>b.i!==undefined?`【图${++k}】`:b.t).join("\n");
 }
 // 一张照片的 HTML：自动裁好的小图直接用；手动区域用整页图 + CSS 裁剪
+const dispW=b=>(b.r===90||b.r===270)?b.h*PGH/PGW:b.w; // 旋转后的显示宽度（占页宽比例）
 function picEl(b,wpct,cls,extra){
  if(!b.box)return `<img class="${cls}" src="${b.i}" style="width:${wpct}%${extra||""}">`;
- const asp=(b.w*PGW)/(b.h*PGH);
+ const A0=(b.w*PGW)/(b.h*PGH),r=b.r||0;
  const px=b.w>=0.999?0:b.x/(1-b.w)*100,py=b.h>=0.999?0:b.y/(1-b.h)*100;
- return `<div class="${cls} cropd" style="width:${wpct}%;aspect-ratio:${asp.toFixed(4)};background-image:url(${b.i});background-size:${(100/b.w).toFixed(2)}% ${(100/b.h).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%${extra||""}"></div>`;
+ const bg=`background-image:url(${b.i});background-size:${(100/b.w).toFixed(2)}% ${(100/b.h).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%;background-repeat:no-repeat`;
+ if(r===90||r===270){const A1=1/A0;
+  return `<div class="${cls} cropd" style="width:${wpct}%;aspect-ratio:${A1.toFixed(4)};position:relative;overflow:hidden${extra||""}"><div style="position:absolute;left:50%;top:50%;width:${(A0*100).toFixed(2)}%;height:${(A1*100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${r}deg);${bg}"></div></div>`}
+ return `<div class="${cls} cropd" style="width:${wpct}%;aspect-ratio:${A0.toFixed(4)};${bg}${r===180?";transform:rotate(180deg)":""}${extra||""}"></div>`;
 }
 function rawToBlocks(n,raw){
  const imgs=picImgs(n),L=raw.split("\n").map(x=>x.trim()).filter(x=>x!=="");
@@ -681,16 +689,16 @@ function picHTML(n,terms,over){
    const cap=b.t.length<=26&&((B[i-1]&&B[i-1].i)||(B[i+1]&&B[i+1].i));
    h+=`<div class="${cap?"cap":"para"}">${hl(b.t,terms)}</div>`;continue}
   const row=[b];while(B[i+1]&&B[i+1].i&&Math.abs(B[i+1].y-b.y)<0.03){row.push(B[i+1]);i++}
-  if(row.length>1){const tot=row.reduce((a,x)=>a+x.w,0);h+=`<div class="prow">${row.map(x=>picEl(x,(x.w/tot*100).toFixed(1),"prowi")).join("")}</div>`}
-  else{const nar=b.w<0.45&&B[i+1]&&B[i+1].t!==undefined&&B[i+1].y<b.y+b.h;
-   h+=picEl(b,Math.min(100,Math.round(b.w/0.88*100)),nar?"pl2":"pic1")}
+  if(row.length>1){const tot=row.reduce((a,x)=>a+dispW(x),0);h+=`<div class="prow">${row.map(x=>picEl(x,(dispW(x)/tot*100).toFixed(1),"prowi")).join("")}</div>`}
+  else{const dw=dispW(b),nar=dw<0.45&&B[i+1]&&B[i+1].t!==undefined&&B[i+1].y<b.y+b.h;
+   h+=picEl(b,Math.min(100,Math.round(dw/0.88*100)),nar?"pl2":"pic1")}
  }
  return h+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"");
 }
 function bodyHTML(t,terms,n){
  if(n&&(PICS[n]||PICOV[n])){const pg=data.book&&data.book[n-1];
   if(!PICS[n]){ // 本页没有自动识别的照片，只有手动区域：照片放最上面，文字照常
-   const top=PICOV[n].map(r=>picEl({i:`img/book/${String(n).padStart(4,"0")}.jpg`,box:1,...r},Math.min(100,Math.round(r.w/0.88*100)),"pic1")).join("");
+   const top=PICOV[n].map(r=>{const bb={i:`img/book/${String(n).padStart(4,"0")}.jpg`,box:1,...r};return picEl(bb,Math.min(100,Math.round(dispW(bb)/0.88*100)),"pic1")}).join("");
    const {head,body,folio}=splitPage(t);
    return (head?`<div class="ph">${hl(head,terms)}</div>`:"")+top+hl(body,terms)+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"");}
   if(!(pg&&pg.ed)){const r=picHTML(n,terms);if(r)return r}else if(pg.raw){const r=picHTML(n,terms,rawToBlocks(n,pg.raw));if(r)return r}}
@@ -716,6 +724,7 @@ function view(id,p,qs){
 function route(){
  const h=location.hash;
  window.onresize=null;
+ if(location.search.includes("embed=1"))document.body.classList.add("embed");
  const bm=h.match(/^#\/book(?:\/(\d+))?/);
  document.body.classList.toggle('bookmode',!!bm);
  if(bm)return bookPage(bm[1]?+bm[1]:0);
