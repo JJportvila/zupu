@@ -191,16 +191,18 @@ function peopleBlock(terms){
 }
 function anc(i){const a=[];let c=people[i][3],n=0;while(c!=null&&n++<80){a.unshift(c);c=people[c][3]}return a}
 function dcount(i){let n=0;const st=[...people[i][4]];while(st.length){const c=st.pop();n++;st.push(...people[c][4])}return n}
-function famLine(i){ // 妻 / 女 一行
- const p=people[i],w=p[9]||[],dt=p[8]||[];
- if(!w.length&&!dt.length)return "";
- const L=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
- return `<div class="fam">${w.length?`<span class="fl">妻</span> ${w.map(L).join("、")}`:""}${w.length&&dt.length?"　":""}${dt.length?`<span class="fl">女</span> ${dt.map(L).join("、")}`:""}</div>`;
+function wifeInline(i){ // 妻子与丈夫同一行、同一代
+ const w=people[i][9]||[];if(!w.length)return "";
+ return `　<span class="fl">妻</span> ${w.map(x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`).join("、")}`;
+}
+function famLine(i){ // 女儿（比父亲低一代，和儿子同缩进）
+ const dt=people[i][8]||[];if(!dt.length)return "";
+ return `<div class="fam"><span class="fl">女</span> ${dt.map(x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`).join("、")}</div>`;
 }
 function tree(i,d){
  const p=people[i];
  const lk=`<a class="pl" href="#/n/${i}">${esc(p[0])}</a><span class="src"> 第${p[1]||"?"}代·${p[2]}页</span>`;
- const lk2=(d>0?`<span class="fl">子</span> `:"")+lk,fl=famLine(i);
+ const lk2=(d>0?`<span class="fl">子</span> `:"")+lk+wifeInline(i),fl=famLine(i);
  if(!p[4].length)return `<li>${lk2}${fl}</li>`;
  if(d>=3)return `<li>${lk2}${fl} <span class="src">（后代 ${dcount(i)} 人，点名字继续）</span></li>`;
  return `<li>${lk2}${fl}<ul>${p[4].map(c=>tree(c,d+1)).join("")}</ul></li>`;
@@ -228,7 +230,7 @@ function person(i){
 function tnode(i,open){
  const p=people[i],n=p[4].length;
  const li=document.createElement("li");li.className="tn";
- li.innerHTML=`<span class="tg">${n?"▸":"·"}</span>${open?"":'<span class="fl">子</span> '}<a class="pl" href="#/n/${i}">${esc(p[0])}</a><span class="src"> 第${p[1]||"?"}代·${p[2]}页${n?" · 子女"+n+"人":""}</span>${n?` <a class="pl rt" href="#/t/${i}">以此为根</a>`:""}${famLine(i)}`;
+ li.innerHTML=`<span class="tg">${n?"▸":"·"}</span>${open?"":'<span class="fl">子</span> '}<a class="pl" href="#/n/${i}">${esc(p[0])}</a><span class="src"> 第${p[1]||"?"}代·${p[2]}页${n?" · 子女"+n+"人":""}</span>${wifeInline(i)}${n?` <a class="pl rt" href="#/t/${i}">以此为根</a>`:""}${famLine(i)}`;
  if(n){
   const ul=document.createElement("ul");ul.className="tree";ul.style.display="none";li.appendChild(ul);
   const tg=li.querySelector(".tg");tg.style.cursor="pointer";
