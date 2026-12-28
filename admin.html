@@ -137,6 +137,7 @@ async function start(){
  $("#login").style.display="none";$("#app").style.display="";
  $("#main").innerHTML='<div class="card">正在加载 1.5 万条人物记录…</div>';
  if(!(await loadAll()))return;
+ {const dm=location.hash.match(/page=(\d+)/);if(dm){view="page";S.cmp=+dm[1];document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="page"))}}
  try{book=await (await fetch("data/book.json")).json()}catch(e){book=[]}
  try{const pe=await api("GET","pages");pe.items.forEach(x=>pageEdits.set(x.page,x.text))}catch(e){}
  render();

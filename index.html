@@ -80,7 +80,15 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .rpan input[type=range]{flex:1;width:auto}
 .rth{width:38px;height:28px;border-radius:6px;border:2px solid #ccc;cursor:pointer;font-size:12px;padding:0!important}
 .rth.on{border-color:#8b2e1f}
-.bkt img{height:auto;max-width:100%}.bkt .pic img{width:100%;margin:0 auto}</style>
+.bkt img{height:auto;max-width:100%}.bkt .pic img{width:100%;margin:0 auto}
+.edm{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;display:flex;align-items:center;justify-content:center}
+.edb{background:#fff;color:#2b2118;border-radius:10px;width:min(1200px,96vw);height:min(92vh,900px);display:flex;flex-direction:column;padding:10px 14px;font-family:system-ui,"Microsoft YaHei",sans-serif}
+.edb .ehd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid #e6dccb}
+.edb .ebd{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:8px}
+.edb .esc{overflow:auto;border:1px solid #e6dccb;background:#ddd}.edb .esc img{width:100%;display:block}
+.edb textarea{width:100%;height:100%;resize:none;padding:10px;font:16px/1.8 "Noto Serif SC","Songti SC","SimSun",serif;border:1px solid #e6dccb;border-radius:6px}
+@media(max-width:800px){.edb .ebd{grid-template-columns:1fr;grid-template-rows:200px 1fr}}
+</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -354,6 +362,47 @@ function rsPanel(anchor,onChange){
 }
 rsApply();
 
+
+// ---------- 管理员：当前页直接编辑 ----------
+let ISADMIN=null;
+async function checkAdmin(){
+ if(ISADMIN!==null)return ISADMIN;
+ try{const r=await fetch("/api/admin/me",{credentials:"same-origin"});ISADMIN=r.ok}catch(e){ISADMIN=false}
+ return ISADMIN;
+}
+function editPage(n,after){
+ const bk=data.book;if(!bk)return;
+ let cur=n;
+ const m=document.createElement("div");m.className="edm";
+ const draw=()=>{
+  const pg=bk[cur-1];
+  m.innerHTML=`<div class="edb"><div class="ehd"><b>编辑第 ${cur} 页文字</b>
+   <button data-d="-1">‹ 上一页</button><button data-d="1">下一页 ›</button>
+   <span style="color:#8a7a68;font-size:13px">${pg.ed?"本页有人工修改":"OCR 原文"}${PICS[cur]&&!pg.ed?"　· 本页有照片，保存文字后本页将改为纯文字显示（照片会隐藏）":""}</span>
+   <span style="flex:1"></span><a href="/admin#page=${cur}" target="_blank" style="font-size:13px">在后台详细编辑（含人物）↗</a>
+   <button id="edrv">还原为 OCR 原文</button><button id="edsv" class="pri">保存</button><button id="edcl">关闭</button></div>
+   <div class="ebd"><div class="esc"><img src="/api/admin/hd/${cur}" onerror="this.src='img/book/${String(cur).padStart(4,"0")}.jpg'"></div>
+   <textarea id="edtx" spellcheck="false">${esc(pg.t)}</textarea></div></div>`;
+  m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cur=Math.max(1,Math.min(777,cur+ +b.dataset.d));draw()});
+  m.querySelector("#edcl").onclick=()=>{m.remove();if(after)after()};
+  m.querySelector("#edsv").onclick=async()=>{
+   const t=m.querySelector("#edtx").value;
+   const r=await fetch("/api/admin/page/"+cur,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify({text:t})}).then(x=>x.json()).catch(()=>({ok:false,error:"网络错误"}));
+   if(!r.ok){alert("保存失败："+(r.error||"未知错误"));return}
+   pg.t=t;pg.ed=1;if(after)after();draw();
+   const b=m.querySelector("#edsv");b.textContent="已保存 ✓";setTimeout(()=>{const x=m.querySelector("#edsv");if(x)x.textContent="保存"},1500);
+  };
+  m.querySelector("#edrv").onclick=async()=>{
+   if(!confirm("还原为 OCR 原文？你对这一页的修改会丢失。"))return;
+   const r=await fetch("/api/admin/page/"+cur,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify({revert:true})}).then(x=>x.json()).catch(()=>({ok:false}));
+   if(!r.ok){alert("还原失败");return}
+   try{const fresh=await (await fetch("data/book.json?v="+Date.now())).json();pg.t=fresh[cur-1].t}catch(e){}
+   pg.ed=0;if(after)after();draw();
+  };
+ };
+ draw();document.body.appendChild(m);
+}
+
 // ---------- 电子书：双页翻阅 ----------
 const CHAP=[[1,"封面"],[2,"编委与目录"],[38,"概述"],[41,"黄氏之源"],[48,"黄姓世系（总谱）"],[69,"天下黄姓出江夏"],[84,"虎公一至十代"],[91,"石庭世系（正文）"],[776,"编后"]];
 const LAND=new Set([83,88,91]); // 横版（地图等）页，原图是横向的
@@ -444,6 +493,7 @@ function bookPage(n0){
   <span class="bkm">翻页效果</span><select id="bkan">${[["flip","仿真翻页"],["slide","左右滑动"],["fade","淡入淡出"],["none","无动画"]].map(o=>`<option value="${o[0]}" ${BKA.a===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
   <select id="bksp">${[[350,"快"],[650,"中"],[1100,"慢"],[1700,"很慢"]].map(o=>`<option value="${o[0]}" ${BKA.sp===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
   <span class="rset"><button id="bkaa">Aa 阅读设置</button></span>
+  <button id="bked" style="display:none">✎ 编辑本页</button>
   <button id="bkmd">${BK.mode==="img"?"切换为电子文字":"切换为原书扫描"}</button>
   ${last>1&&!n0?`<button id="bkrs">继续阅读：第 ${last} 页</button>`:""}
   <button id="bkfs">全屏</button><button onclick="location.hash=''">退出</button></div>
@@ -458,6 +508,8 @@ function bookPage(n0){
  $("#bkch").onchange=e=>bkGo(+e.target.value);
  $("#bkan").onchange=e=>localStorage.setItem("bk_anim",e.target.value);$("#bksp").onchange=e=>localStorage.setItem("bk_speed",e.target.value);
  $("#bkaa").onclick=()=>{if(BK.mode!=="txt"){BK.mode="txt";bookPage(BK.n);setTimeout(()=>$("#bkaa").click(),50);return}rsPanel($("#bkaa"),()=>{if(!BK.busy)bkRender(BK.n)})};
+ checkAdmin().then(a=>{const b=$("#bked");if(b&&a)b.style.display=""});
+ $("#bked").onclick=()=>{const [L,R]=bkPair(BK.n);editPage(R||L||BK.n,()=>{if(!BK.busy)bkRender(BK.n)})};
  $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";bookPage(BK.n)};
  if($("#bkrs"))$("#bkrs").onclick=()=>bkGo(last);
  $("#bkfs").onclick=()=>{const el=document.documentElement;document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
@@ -535,10 +587,11 @@ function view(id,p,qs){
   <button onclick="location.hash='#/b/${id}/${p-1}'">‹ 上一页</button>
   <b>${b.title} 第 ${p} / ${b.n} 页</b>
   <button onclick="location.hash='#/b/${id}/${p+1}'">下一页 ›</button>
-  <button onclick="rsSet('fs',Math.max(70,RS.fs-10));">A−</button><button onclick="rsSet('fs',Math.min(260,RS.fs+10));">A+</button> 跳到 <input id="jp" type="number" min="1" max="${b.n}" value="${p}"><button onclick="location.hash='#/b/${id}/'+$('#jp').value">前往</button> ${rep}</div>
+  <button onclick="rsSet('fs',Math.max(70,RS.fs-10));">A−</button><button onclick="rsSet('fs',Math.min(260,RS.fs+10));">A+</button> 跳到 <input id="jp" type="number" min="1" max="${b.n}" value="${p}"><button onclick="location.hash='#/b/${id}/'+$('#jp').value">前往</button> ${rep} <button id="vked" style="display:none">✎ 编辑本页</button></div>
   <div class="viewer"><a href="img/${id}/${String(p).padStart(4,"0")}.jpg" target="_blank"><img src="img/${id}/${String(p).padStart(4,"0")}.jpg" alt="原书扫描页"></a>
   <div class="txt">${pg.t||PICS[p]?bodyHTML(pg.t,terms,p):"（本页无文字，可能是图片页）"}</div></div>`;
  window.scrollTo(0,0);
+ checkAdmin().then(a=>{const b=$("#vked");if(b&&a){b.style.display="";b.onclick=()=>editPage(p,()=>view(id,p,qs))}});
 }
 function route(){
  const h=location.hash;
@@ -562,9 +615,9 @@ window.onhashchange=route;
 $("#go").onclick=search;
 q.addEventListener("keydown",e=>{if(e.key==="Enter")search()});
 document.addEventListener("keydown",e=>{
- if(document.body.classList.contains("bookmode")){if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")bkStep(1);else if(e.key==="ArrowLeft")bkStep(-1);return}
+ if(document.body.classList.contains("bookmode")){if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(e.key==="ArrowRight")bkStep(1);else if(e.key==="ArrowLeft")bkStep(-1);return}
  const m=location.hash.match(/^#\/b\/(\w+)\/(\d+)/);
- if(!m||e.target.tagName==="INPUT")return;
+ if(!m||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
  if(e.key==="ArrowRight")location.hash=`#/b/${m[1]}/${+m[2]+1}`;
  if(e.key==="ArrowLeft")location.hash=`#/b/${m[1]}/${+m[2]-1}`;
 });
