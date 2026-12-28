@@ -127,7 +127,7 @@ function person(i){
  const sib=p[3]!=null?people[p[3]][4].filter(x=>x!==i):[];
  const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
-  <button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
+  <button onclick="location.hash='#/c/${i}'">世系图</button><button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
   <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}</div>
   <div class="card"><div class="lbl">祖先（从上到下）</div>${A.length?A.map(x=>`${pl(x)}<span class="src">（${people[x][1]||"?"}代）</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（未能自动识别父系，可看上面的书中记载或原书页）"}</div>
   <div class="card"><div class="lbl">子女（${p[4].length}）</div>${p[4].length?p[4].map(pl).join("、"):"无记录，或下一代未能识别"}</div>
@@ -154,11 +154,66 @@ function treePage(i){
  const p=people[i];if(!p)return home();
  const A=anc(i);
  out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>族谱树 · ${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代</span>
-  <button onclick="location.hash='#/n/${i}'">查看资料</button><button id="ex">全部展开（≤3层）</button></div>
+  <button onclick="location.hash='#/n/${i}'">查看资料</button><button onclick="location.hash='#/c/${i}'">世系图</button><button id="ex">全部展开（≤3层）</button></div>
   <div class="card"><div class="lbl">上溯</div>${A.length?A.map(x=>`<a class="pl" href="#/t/${x}">${esc(people[x][0])}</a><span class="src">(${people[x][1]||"?"}代)</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（没有更上一代的记录）"}</div>
   <div class="card"><div class="lbl">后代（点 ▸ 展开，点名字看资料）</div><ul class="tree" id="troot"></ul></div>`;
  const r=tnode(i,true);$("#troot").appendChild(r);
  $("#ex").onclick=()=>{const go=(li,d)=>{if(d>3||!li.tog)return;const ul=li.querySelector(":scope>ul");if(ul.style.display==="none")li.tog();[...ul.children].forEach(c=>go(c,d+1))};go(r,0)};
+ window.scrollTo(0,0);
+}
+
+let CD=4;
+function chartPage(i){
+ const p=people[i];if(!p)return home();
+ const A=anc(i);
+ // 布局：每代一行，同一支的子女横向并排，名字竖排（传统世系图）
+ const LIM=600;let cnt=0,trunc=false;
+ const nodes=[];
+ function build(id,d){
+  const n={id,d,kids:[],hid:0};cnt++;nodes.push(n);
+  const ch=people[id][4];
+  if(d>=CD){n.hid=ch.length;return n}
+  for(const c of ch){if(cnt>=LIM){trunc=true;n.hid++;continue}n.kids.push(build(c,d+1))}
+  return n;
+ }
+ const root=build(i,0);
+ const UW=38;let leaf=0;
+ (function lay(n){if(!n.kids.length){n.x=leaf*UW+UW/2;leaf++;return}n.kids.forEach(lay);n.x=(n.kids[0].x+n.kids[n.kids.length-1].x)/2})(root);
+ const W=Math.max(leaf*UW+40,300);
+ const rowH=[];
+ nodes.forEach(n=>{const h=[...people[n.id][0]].length*17+16+(n.hid?16:0);rowH[n.d]=Math.max(rowH[n.d]||0,h)});
+ const GAP=34,LM=44;const rowY=[];let y=40;
+ rowH.forEach((h,k)=>{rowY[k]=y;y+=h+GAP});
+ const H=y;
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W+LM}" height="${H}" style="font-family:inherit">`;
+ rowH.forEach((h,k)=>{svg+=`<text x="4" y="${rowY[k]+14}" font-size="12" fill="#8a7a68">第${(p[1]||0)?p[1]+k:"?"}代</text>`});
+ nodes.forEach(n=>{
+  n.kids.forEach(c=>{const x1=LM+n.x,y1=rowY[n.d]+rowH[n.d],x2=LM+c.x,y2=rowY[c.d],ym=y1+GAP/2;
+   svg+=`<path d="M${x1} ${y1}V${ym}H${x2}V${y2}" fill="none" stroke="#b89a6a" stroke-width="1.2"/>`});
+ });
+ nodes.forEach(n=>{
+  const q=people[n.id],nm=[...q[0]],h=nm.length*17+16,x=LM+n.x-14,yy=rowY[n.d];
+  const sel=n.id===i;
+  svg+=`<g class="cn" data-id="${n.id}" style="cursor:pointer"><rect x="${x}" y="${yy}" width="28" height="${h}" rx="4" fill="${sel?"#8b2e1f":"#fffaf0"}" stroke="#8b2e1f"/>`+
+   nm.map((c,k)=>`<text x="${x+14}" y="${yy+19+k*17}" font-size="15" text-anchor="middle" fill="${sel?"#fff":"#2b2118"}">${esc(c)}</text>`).join("")+
+   (n.hid?`<text x="${x+14}" y="${yy+h+13}" font-size="11" text-anchor="middle" fill="#8b2e1f">+${n.hid}</text>`:"")+`</g>`;
+ });
+ svg+="</svg>";
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>世系图 · ${esc(p[0])}</b><span class="src">第 ${p[1]||"?"} 代起</span>
+  显示 <select id="cd">${[2,3,4,5,6,8].map(k=>`<option value="${k}" ${k===CD?"selected":""}>${k} 代</option>`).join("")}</select>
+  <button onclick="location.hash='#/n/${i}'">查看资料</button><button onclick="location.hash='#/t/${i}'">目录式族谱树</button></div>
+  <div class="card"><div class="lbl">上溯</div>${A.length?A.map(x=>`<a class="pl" href="#/c/${x}">${esc(people[x][0])}</a><span class="src">(${people[x][1]||"?"}代)</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（没有更上一代的记录）"}</div>
+  ${trunc?`<div class="tip">人数太多，只画出前 ${LIM} 人；红色“+数字”表示还有未画出的子女，点那个人再往下看。</div>`:""}
+  <div class="tip" id="ci">点图中的名字：选中后可“查看资料”或“以他为根”。可左右拖动／滚动。</div>
+  <div class="card" style="overflow:auto;padding:6px" id="cv">${svg}</div>`;
+ $("#cd").onchange=e=>{CD=+e.target.value;chartPage(i)};
+ const cv=$("#cv");
+ cv.querySelectorAll(".cn").forEach(g=>g.onclick=()=>{const id=+g.dataset.id,q=people[id];
+  $("#ci").innerHTML=`<b>${esc(q[0])}</b> 第${q[1]||"?"}代·${q[2]}页 · 子女${q[4].length}人 <button onclick="location.hash='#/n/${id}'">查看资料</button>${q[4].length&&id!==i?`<button onclick="location.hash='#/c/${id}'">以他为根</button>`:""}<div class="src">${esc(q[5].slice(0,120))}</div>`});
+ let dn=false,sx=0,sl=0;
+ cv.onmousedown=e=>{dn=true;sx=e.clientX;sl=cv.scrollLeft};window.onmouseup=()=>dn=false;
+ cv.onmousemove=e=>{if(dn)cv.scrollLeft=sl-(e.clientX-sx)};
+ cv.scrollLeft=Math.max(0,LM+root.x-cv.clientWidth/2);
  window.scrollTo(0,0);
 }
 function more(terms){
@@ -196,6 +251,8 @@ function view(id,p,qs){
 }
 function route(){
  const h=location.hash;
+ const cm=h.match(/^#\/c\/(\d+)/);
+ if(cm)return chartPage(+cm[1]);
  const tm=h.match(/^#\/t\/(\d+)/);
  if(tm)return treePage(+tm[1]);
  const pm=h.match(/^#\/n\/(\d+)/);
