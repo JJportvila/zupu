@@ -68,7 +68,7 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .flip.bw{transform-origin:right center;animation:bw .65s ease-in-out forwards}
 @keyframes fw{to{transform:rotateY(-180deg)}}@keyframes bw{to{transform:rotateY(180deg)}}
 .bkm{font-size:13px;color:#cdbfa8}
-.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}</style>
+.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}.bkz{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;font-size:13px;border-radius:14px;background:rgba(42,33,24,.85);color:#fff;border:0}.bkbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bkbox img{max-width:97vw;max-height:97vh}</style>
 </head>
 <body>
 <header><h1 onclick="location.hash=''">黄氏族谱查询</h1></header>
@@ -311,6 +311,7 @@ function relPage(a0,b0){
 
 // ---------- 电子书：双页翻阅 ----------
 const CHAP=[[1,"封面"],[2,"编委与目录"],[38,"概述"],[41,"黄氏之源"],[48,"黄姓世系（总谱）"],[69,"天下黄姓出江夏"],[84,"虎公一至十代"],[91,"石庭世系（正文）"],[776,"编后"]];
+const LAND=new Set([83,88,91]); // 横版（地图等）页，原图是横向的
 const BK={n:1,mode:"img",busy:false,single:false};
 function bkSize(){
  const W=innerWidth,Hh=innerHeight-150;BK.single=W<760;
@@ -326,7 +327,8 @@ function bkPair(n){ // 返回[左,右]页码
 function bkPageHTML(n,sz,cls){
  if(!n)return `<div class="bkp blank ${cls}" style="width:${sz.pw}px;height:${sz.ph}px"></div>`;
  const pad=String(n).padStart(4,"0");
- const body=BK.mode==="img"?`<img src="img/book/${pad}.jpg" alt="第${n}页" draggable="false">`:`<div class="bkt" style="--fs:${Math.max(11,Math.round(sz.pw/25))}px">${(()=>{const t=data.book&&data.book[n-1]?data.book[n-1].t:"";return t?bodyHTML(t,[]):"<span style='color:#8a7a68'>（本页无文字，可能是图片页）</span>"})()}</div>`;
+ const land=LAND.has(n);
+ const body=BK.mode==="img"?`<img src="img/book/${pad}.jpg" alt="第${n}页" draggable="false" ${land?'style="object-fit:contain;background:#fbf7ec"':""}>${land?`<button class="bkz" data-z="${n}">🔍 横版页，点此放大</button>`:""}`:`<div class="bkt" style="--fs:${Math.max(11,Math.round(sz.pw/25))}px">${(()=>{const t=data.book&&data.book[n-1]?data.book[n-1].t:"";return t?bodyHTML(t,[]):"<span style='color:#8a7a68'>（本页无文字，可能是图片页）</span>"})()}</div>`;
  return `<div class="bkp ${cls}" data-n="${n}" style="width:${sz.pw}px;height:${sz.ph}px">${body}</div>`;
 }
 function bkRender(n,keepFlip){
@@ -391,7 +393,8 @@ function bookPage(n0){
  $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";bookPage(BK.n)};
  if($("#bkrs"))$("#bkrs").onclick=()=>bkGo(last);
  $("#bkfs").onclick=()=>{const el=document.documentElement;document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
- $("#bkbook").onclick=e=>{const p=e.target.closest(".bkp");if(!p||p.classList.contains("blank"))return;
+ $("#bkbook").onclick=e=>{const z=e.target.closest("[data-z]");if(z){e.stopPropagation();const o=document.createElement("div");o.className="bkbox";o.innerHTML=`<img src="img/book/${String(z.dataset.z).padStart(4,"0")}.jpg">`;o.onclick=()=>o.remove();document.body.appendChild(o);return}
+  const p=e.target.closest(".bkp");if(!p||p.classList.contains("blank"))return;
   if(BK.single){const r=p.getBoundingClientRect();bkStep(e.clientX<r.left+r.width/3?-1:1);return}
   bkStep(p.classList.contains("l")?-1:1)};
  let tx=null;const stg=$("#bkst");
