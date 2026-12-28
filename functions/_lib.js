@@ -105,7 +105,9 @@ export async function makeMemberCookie(env, id, days = 30) {
 // 返回当前登录的、已通过审核的会员；没有则 null
 export async function getMember(request, env) {
   if (!env.SESSION_SECRET) return null;
-  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)zm=(\d+)\.(\d+)\.([0-9a-f]+)/);
+  // 网页用 Cookie，手机 App 用 Authorization: Bearer <token>（同一个令牌）
+  const auth = (request.headers.get("Authorization") || "").match(/^Bearer\s+(\d+\.\d+\.[0-9a-f]+)$/);
+  const m = auth ? ("zm=" + auth[1]).match(/zm=(\d+)\.(\d+)\.([0-9a-f]+)/) : (request.headers.get("Cookie") || "").match(/(?:^|;\s*)zm=(\d+)\.(\d+)\.([0-9a-f]+)/);
   if (!m || Number(m[2]) < Date.now()) return null;
   if (!timingEqual(await sign(env, `m.${m[1]}.${m[2]}`), m[3])) return null;
   const row = await env.DB.prepare("SELECT id,email,name,status,person_id FROM members WHERE id=?").bind(+m[1]).first();

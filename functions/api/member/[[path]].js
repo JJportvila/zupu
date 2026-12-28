@@ -56,7 +56,7 @@ export async function onRequest({ request, env, params }) {
       if (row.status !== "active") return err("账号已被停用，请联系管理员", 403);
       await env.DB.prepare("UPDATE members SET last_login=? WHERE id=?").bind(now(), row.id).run();
       const c = await makeMemberCookie(env, row.id);
-      return json({ ok: true, name: row.name }, 200, { "Set-Cookie": `zm=${c}; Path=/; Max-Age=${30 * 86400}; HttpOnly; Secure; SameSite=Lax` });
+      return json({ ok: true, name: row.name, token: c, expires_days: 30 }, 200, { "Set-Cookie": `zm=${c}; Path=/; Max-Age=${30 * 86400}; HttpOnly; Secure; SameSite=Lax` });
     }
     if (a === "logout" && method === "POST") {
       return json({ ok: true }, 200, { "Set-Cookie": "zm=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax" });

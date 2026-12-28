@@ -1,0 +1,521 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "黄氏族谱 API",
+  "version": "1.0.0",
+  "description": "语言无关的 JSON/HTTP 接口，网站、安卓、iOS 共用。\n\n**认证**：网页用 Cookie；手机 App 用 `/api/member/login` 返回的 `token`，之后每个请求带 `Authorization: Bearer <token>`（30 天有效，过期重新登录）。\n**写操作**必须带头 `X-Requested-With: zupu`。\n**人物数据行**是数组，字段顺序见 PersonRow。"
+ },
+ "servers": [
+  {
+   "url": "https://zupu.stret.net"
+  }
+ ],
+ "paths": {
+  "/api/people": {
+   "get": {
+    "summary": "全部人物（压缩快照，约 1.5 万人，边缘缓存 60 秒）",
+    "responses": {
+     "200": {
+      "description": "人物行数组",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PersonRow"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/overlay": {
+   "get": {
+    "summary": "后台人工校对的页面文字、手动照片裁切区域、站点设置",
+    "responses": {
+     "200": {
+      "description": "edits: {页码:文字}; pics: {页码:[{x,y,w,h,r}]} 均为占整页的比例; r 为旋转角度",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/data/book.json": {
+   "get": {
+    "summary": "全书 777 页 OCR 文字 [{p,t,g}]",
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/data/pics.json": {
+   "get": {
+    "summary": "自动识别的照片位置",
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/img/book/{page4}.jpg": {
+   "get": {
+    "summary": "书页图片（页码补零到 4 位，如 0084）",
+    "parameters": [
+     {
+      "name": "page4",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "JPEG"
+     }
+    }
+   }
+  },
+  "/api/extras": {
+   "get": {
+    "summary": "生辰/卒日/葬地/照片标记。非会员看到受限人物只有 {r:1}",
+    "security": [
+     {},
+     {
+      "cookie": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "extras: {人物id:{bs,bl,ds,dl,bu,ph,r}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/photo/{id}": {
+   "get": {
+    "summary": "人物照片 JPEG，受限人物需会员",
+    "security": [
+     {},
+     {
+      "cookie": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "JPEG"
+     },
+     "403": {
+      "description": "仅会员可见"
+     },
+     "404": {
+      "description": "没有照片"
+     }
+    }
+   }
+  },
+  "/api/member/register": {
+   "post": {
+    "summary": "注册（需管理员审核）",
+    "parameters": [
+     {
+      "name": "X-Requested-With",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "zupu"
+       ]
+      },
+      "description": "所有 POST/PUT/PATCH/DELETE 必须带此头"
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "name",
+         "email",
+         "password"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string",
+          "minLength": 8
+         },
+         "phone": {
+          "type": "string"
+         },
+         "person_id": {
+          "type": "integer"
+         },
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "成功",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/member/login": {
+   "post": {
+    "summary": "登录。返回 token（App 用）并同时设置 Cookie（网页用）",
+    "parameters": [
+     {
+      "name": "X-Requested-With",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "zupu"
+       ]
+      },
+      "description": "所有 POST/PUT/PATCH/DELETE 必须带此头"
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "email",
+         "password"
+        ],
+        "properties": {
+         "email": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "{ok,name,token,expires_days}"
+     },
+     "401": {
+      "description": "邮箱或密码不对"
+     },
+     "403": {
+      "description": "待审核或已停用"
+     },
+     "429": {
+      "description": "尝试太多"
+     }
+    }
+   }
+  },
+  "/api/member/logout": {
+   "post": {
+    "summary": "退出（清 Cookie；App 直接丢弃 token）",
+    "parameters": [
+     {
+      "name": "X-Requested-With",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "zupu"
+       ]
+      },
+      "description": "所有 POST/PUT/PATCH/DELETE 必须带此头"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/member/me": {
+   "get": {
+    "summary": "当前会员，未登录 member 为 null",
+    "security": [
+     {
+      "cookie": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/member/submit": {
+   "post": {
+    "summary": "提交补充资料，待管理员审核",
+    "security": [
+     {
+      "cookie": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Requested-With",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "zupu"
+       ]
+      },
+      "description": "所有 POST/PUT/PATCH/DELETE 必须带此头"
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "person_id"
+        ],
+        "properties": {
+         "person_id": {
+          "type": "integer"
+         },
+         "bsolar": {
+          "type": "string",
+          "description": "YYYY[-MM[-DD]]"
+         },
+         "dsolar": {
+          "type": "string"
+         },
+         "blunar": {
+          "type": "string",
+          "description": "M-D"
+         },
+         "dlunar": {
+          "type": "string"
+         },
+         "burial": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "成功",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/member/photo": {
+   "post": {
+    "summary": "提交照片，body 为 JPEG 二进制（<2.5MB），query person=人物id",
+    "security": [
+     {
+      "cookie": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "X-Requested-With",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "zupu"
+       ]
+      },
+      "description": "所有 POST/PUT/PATCH/DELETE 必须带此头"
+     },
+     {
+      "name": "person",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "image/jpeg": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "成功",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/member/mine": {
+   "get": {
+    "summary": "我的提交记录",
+    "security": [
+     {
+      "cookie": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "成功",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "cookie": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "zm"
+   },
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "Result": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "error": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    }
+   },
+   "PersonRow": {
+    "type": "array",
+    "description": "按顺序：[0]id [1]姓名 [2]第几代 [3]书中页码 [4]父亲id [5]字 [6]别名 [7]性别 [8]类型 [9]配偶 [10]出生 [11]卒 [12]居住地 [13]备注 [14]书中原文 [15]核对状态 [16]同辈排序 [17]谱系('' 石庭族谱 / '总谱' 黄姓总谱)",
+    "items": {}
+   }
+  }
+ }
+}

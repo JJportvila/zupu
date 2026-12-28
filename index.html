@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#8b2e1f"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>黄氏族谱查询</title>
@@ -861,6 +862,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="ArrowLeft")location.hash=`#/b/${m[1]}/${+m[2]-1}`;
 });
 init();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>
 </body>
 </html>
