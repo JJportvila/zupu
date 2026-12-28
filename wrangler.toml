@@ -1,0 +1,8 @@
+name = "zupu"
+pages_build_output_dir = "."
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zupu-db"
+database_id = "38adf9ac-eb12-4bfa-abdc-1a21a3925813"

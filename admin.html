@@ -4,193 +4,395 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>族谱后台管理</title>
+<title>族谱后台</title>
 <style>
-:root{--bg:#faf6ee;--card:#fff;--ink:#2b2118;--mut:#8a7a68;--acc:#8b2e1f;--line:#e6dccb}
+:root{--bg:#f6f1e7;--card:#fff;--ink:#2b2118;--mut:#8a7a68;--acc:#8b2e1f;--line:#e2d8c6;--ok:#1d7a3a;--bad:#b3261e}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif SC","Songti SC","SimSun",serif}
-header{background:var(--acc);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
-header h1{margin:0;font-size:20px;letter-spacing:3px}
-header a{color:#fff}
-main{max-width:1200px;margin:0 auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
-button{padding:9px 16px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-family:inherit}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans SC","Microsoft YaHei",sans-serif}
+header{background:var(--acc);color:#fff;padding:8px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{margin:0 14px 0 0;font-size:17px;letter-spacing:2px}
+header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+header button.on{background:#fff;color:var(--acc);border-color:#fff}
+header .sp{flex:1}
+main{padding:12px;max-width:1700px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+button,select,input,textarea{font:inherit}
+button{padding:6px 13px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+button:hover{border-color:var(--acc)}
 button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.dng{color:var(--bad);border-color:#e3b4b0}
 button:disabled{opacity:.5;cursor:wait}
-input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:9px 11px;font-size:16px;border:1px solid var(--line);border-radius:6px;font-family:inherit}
-textarea{min-height:60vh;line-height:1.8;resize:vertical}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-.ed{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.ed img{width:100%;border:1px solid var(--line);background:#fff}
-.mut{color:var(--mut);font-size:14px}
-.ok{color:#1d7a3a}.err{color:#b3261e}
-#msg{position:sticky;top:0;z-index:5}
-.msgbox{padding:10px 14px;border-radius:8px;margin-bottom:10px;background:#fff;border:1px solid var(--line)}
-@media(max-width:800px){.ed{grid-template-columns:1fr}}
-label.sw{display:flex;gap:10px;align-items:center;cursor:pointer}
-code{background:#f3ece0;padding:1px 5px;border-radius:4px}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+textarea{resize:vertical;line-height:1.6}
+label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+.grid{display:grid;gap:8px 10px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mut{color:var(--mut);font-size:13px}
+.split{display:grid;grid-template-columns:340px 1fr;gap:12px;align-items:start}
+.split2{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;align-items:start}
+@media(max-width:1000px){.split,.split2{grid-template-columns:1fr}}
+.li{padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.li:hover,.li.sel{background:#f6ebe0}
+.li b{font-weight:600}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;background:#eee;color:#555;margin-left:4px}
+.tag.ok{background:#dff3e4;color:var(--ok)}.tag.bad{background:#fbe3e1;color:var(--bad)}
+.scan{border:1px solid var(--line);border-radius:8px;background:#fff;position:sticky;top:52px}
+.scan .bar{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.scan .wrap{height:calc(100vh - 140px);overflow:auto;background:#ddd}
+.scan img{display:block;max-width:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1px solid var(--line);border-radius:14px;padding:1px 10px;cursor:pointer;background:#fff;font-size:13px}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+a.pl{color:var(--acc);cursor:pointer;text-decoration:none;border-bottom:1px dotted var(--acc)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:8px;color:#fff;background:#333;z-index:99;max-width:90vw}
+.toast.err{background:var(--bad)}.toast.ok{background:var(--ok)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
+.modal .box{background:#fff;border-radius:10px;padding:14px;width:min(560px,94vw);max-height:80vh;overflow:auto}
+pre.src{white-space:pre-wrap;background:#faf6ee;border:1px solid var(--line);border-radius:6px;padding:8px;margin:0;font-family:inherit}
+ul.tree,ul.tree ul{list-style:none;padding-left:16px;margin:2px 0;border-left:1px solid var(--line)}
+ul.tree{border:0;padding-left:0}
+.pcard{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#fff}
+.pcard.vd{border-left:4px solid var(--ok)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;font-size:14px}
+#login{max-width:380px;margin:12vh auto}
 </style>
 </head>
 <body>
-<header><h1>族谱后台管理</h1><a href="./">← 回到网站</a></header>
-<main>
-<div id="msg"></div>
-
 <div id="login" class="card" style="display:none">
- <h3 style="margin-top:0">登录</h3>
- <p>输入你的 GitHub 令牌（Personal access token）。令牌只保存在这台电脑的浏览器里，不会上传到任何地方。</p>
- <p class="mut">没有令牌？打开
-  <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">GitHub 创建令牌页面</a>：
-  Repository access 选 <b>Only select repositories → zupu</b>；Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b>；Expiration 选 1 年；点 Generate token，复制下来粘贴到这里。</p>
- <div class="row"><input id="tok" type="password" placeholder="github_pat_..." autocomplete="off"><button class="pri" id="loginBtn">登录</button></div>
+ <h2 style="margin-top:0">族谱后台登录</h2>
+ <p class="mut">请输入管理员密码。</p>
+ <div class="row"><input id="pw" type="password" placeholder="密码" autocomplete="current-password"><button class="pri" id="loginBtn">登录</button></div>
 </div>
 
 <div id="app" style="display:none">
- <div class="tabs">
-  <button id="t1" class="on">校对页面文字</button>
-  <button id="t2">网站设置</button>
-  <button id="logout" style="margin-left:auto">退出登录</button>
- </div>
-
- <section id="p1">
-  <div class="card">
-   <div class="row">
-    <button id="prev">‹ 上一页</button>
-    第 <input id="pn" type="number" min="1" max="777" value="66" style="width:90px"> 页（共 777 页）
-    <button id="go">打开</button>
-    <button id="next">下一页 ›</button>
-    <span id="state" class="mut"></span>
-   </div>
-   <div class="ed">
-    <a id="imgl" target="_blank"><img id="img" alt="原书扫描页"></a>
-    <div>
-     <textarea id="txt" spellcheck="false"></textarea>
-     <div class="row" style="margin-top:10px">
-      <button class="pri" id="save">保存到网站</button>
-      <button id="revert">还原为原来的识别文字</button>
-      <span class="mut">保存后约 1 分钟，网站上就会显示新文字。</span>
-     </div>
-    </div>
-   </div>
-  </div>
-  <div class="card"><b>已修改过的页面：</b><span id="edited" class="mut"></span></div>
-  <div class="card mut">提示：这里改的是网页上显示和搜索用的文字。“人物谱系”的父子关系是整理好的，不会因为改字自动变化（需要时联系我重新整理）。</div>
- </section>
-
- <section id="p2" style="display:none">
-  <div class="card">
-   <label class="sw"><input type="checkbox" id="noindex"> <b>不让搜索引擎收录（noindex）</b></label>
-   <p class="mut">打开后，Google、百度等不再收录本站；已被收录的页面需要等它们重新抓取才会消失。这不是密码，知道网址的人仍然可以打开。</p>
-  </div>
-  <div class="card">
-   <b>“报告错误”按钮的收件邮箱</b>
-   <p class="mut">填了之后，每页会出现“报告错误”链接，族人点击会给这个邮箱写信。<b>这个邮箱会公开显示在网页里</b>，建议用专门的邮箱。留空则不显示该按钮。</p>
-   <input id="email" type="text" placeholder="例如 zupu@example.com">
-  </div>
-  <button class="pri" id="saveSet">保存设置</button>
- </section>
+<header>
+ <h1>族谱后台</h1>
+ <button data-v="people" class="on">人物</button>
+ <button data-v="page">页面对照</button>
+ <button data-v="text">页面文字</button>
+ <button data-v="audit">操作记录</button>
+ <button data-v="export">导出</button>
+ <button data-v="set">设置</button>
+ <span class="sp"></span>
+ <a href="./" style="color:#fff;font-size:14px" target="_blank">打开前台</a>
+ <button id="logout">退出</button>
+</header>
+<main id="main"></main>
 </div>
-</main>
+<div id="tt"></div>
 
 <script>
-const REPO="JJportvila/zupu", API="https://api.github.com/repos/"+REPO+"/contents/";
 const $=s=>document.querySelector(s);
-let token=localStorage.getItem("zupu_token")||"", book=null, edits={}, page=66;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KIND={son:"亲生",adopted:"继子/养子",married:"入赘"};
+const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort"];
+let P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
+let S={q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
 
-function msg(t,cls){$("#msg").innerHTML=t?`<div class="msgbox ${cls||""}">${t}</div>`:""}
-const b64=s=>btoa(unescape(encodeURIComponent(s)));
-const unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
-async function gh(path,opt={}){
- const r=await fetch(API+path+(opt.ref?"?ref=main&t="+Date.now():""),{method:opt.method||"GET",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:opt.body});
- return r;
+function toast(t,cls){const e=document.createElement("div");e.className="toast "+(cls||"");e.textContent=t;$("#tt").appendChild(e);setTimeout(()=>e.remove(),cls==="err"?5000:2200)}
+async function api(method,path,body){
+ const r=await fetch("/api/admin/"+path,{method,credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:body!==undefined?JSON.stringify(body):undefined});
+ if(r.status===401){showLogin();throw new Error("请先登录")}
+ const j=await r.json().catch(()=>({ok:false,error:"服务器返回异常"}));
+ if(j.ok===false)throw new Error(j.error||"出错了");
+ return j;
 }
-async function getFile(path){
- const r=await gh(path,{ref:1});
- if(r.status===404)return {sha:null,text:null};
- if(!r.ok)throw new Error("读取 "+path+" 失败（"+r.status+"）");
- const j=await r.json();return {sha:j.sha,text:unb64(j.content)};
+async function guard(fn){try{return await fn()}catch(e){toast(e.message,"err")}}
+
+// ---------- 数据 ----------
+const toP=a=>{const o={};F.forEach((k,i)=>o[k]=a[i]);return o};
+function apply(res){
+ (res.rows||[]).forEach(a=>{const p=toP(a);P.set(p.id,p)});
+ (res.deleted||[]).forEach(id=>P.delete(id));
+ reindex();
 }
-async function putFile(path,text,message){
- // 先取最新 sha，避免冲突
- const cur=await getFile(path);
- const body={message,content:b64(text),branch:"main"};
- if(cur.sha)body.sha=cur.sha;
- const r=await gh(path,{method:"PUT",body:JSON.stringify(body)});
- if(!r.ok){let m="";try{m=(await r.json()).message}catch(e){}throw new Error("保存失败（"+r.status+"）"+m)}
+function reindex(){
+ C=new Map();
+ for(const p of P.values())if(p.father){if(!C.has(p.father))C.set(p.father,[]);C.get(p.father).push(p.id)}
+ for(const a of C.values())a.sort((x,y)=>(P.get(x).sort-P.get(y).sort)||x-y);
 }
+async function loadAll(){
+ const r=await fetch("/api/admin/snapshot",{credentials:"same-origin"});
+ if(r.status===401){showLogin();return false}
+ const arr=await r.json();
+ P=new Map();arr.forEach(a=>{const p=toP(a);P.set(p.id,p)});reindex();return true;
+}
+const nameOf=id=>P.has(id)?P.get(id).name:"";
+const brief=p=>`${esc(p.name)} <span class="mut">第${p.gen??"?"}代·${p.page??"?"}页</span>`;
+function anc(id){const a=[];let c=P.get(id)?.father,n=0;while(c&&n++<100){a.unshift(c);c=P.get(c)?.father}return a}
+function descCount(id){let n=0;const st=[...(C.get(id)||[])];while(st.length){const c=st.pop();n++;(C.get(c)||[]).forEach(x=>st.push(x))}return n}
+
+// ---------- 登录 ----------
+function showLogin(){$("#app").style.display="none";$("#login").style.display="";setTimeout(()=>$("#pw").focus(),50)}
 async function login(){
- token=$("#tok").value.trim()||token;
- if(!token)return;
- msg("正在验证令牌…");
- const r=await fetch("https://api.github.com/repos/"+REPO,{headers:{Authorization:"Bearer "+token}});
- if(!r.ok){msg("令牌无效，或没有这个仓库的权限，请检查。","err");$("#login").style.display="";return}
+ const r=await fetch("/api/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#pw").value})});
  const j=await r.json();
- if(!(j.permissions&&j.permissions.push)){msg("这个令牌只有只读权限，请重新创建并把 Contents 设为 Read and write。","err");$("#login").style.display="";return}
- localStorage.setItem("zupu_token",token);
- $("#login").style.display="none";$("#app").style.display="";msg("");
- await init();
+ if(!j.ok){toast(j.error||"登录失败","err");return}
+ $("#pw").value="";start();
 }
-async function init(){
- book=await (await fetch("data/book.json?t="+Date.now())).json();
- const e=await getFile("data/edits.json");edits=e.text?JSON.parse(e.text):{};
- const s=await getFile("data/settings.json");const st=s.text?JSON.parse(s.text):{};
- $("#noindex").checked=!!st.noindex;$("#email").value=st.reportEmail||"";
- open_(page);listEdited();
+async function start(){
+ $("#login").style.display="none";$("#app").style.display="";
+ $("#main").innerHTML='<div class="card">正在加载 1.5 万条人物记录…</div>';
+ if(!(await loadAll()))return;
+ try{book=await (await fetch("data/book.json")).json()}catch(e){book=[]}
+ try{const pe=await api("GET","pages");pe.items.forEach(x=>pageEdits.set(x.page,x.text))}catch(e){}
+ render();
 }
-function listEdited(){
- const ks=Object.keys(edits).map(Number).sort((a,b)=>a-b);
- $("#edited").innerHTML=ks.length?" "+ks.map(k=>`<a href="#" data-p="${k}">${k}</a>`).join("、"):" 暂无";
- document.querySelectorAll("#edited a").forEach(a=>a.onclick=e=>{e.preventDefault();open_(+a.dataset.p)});
+$("#loginBtn").onclick=login;$("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("#logout").onclick=async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});location.reload()};
+document.querySelectorAll("header button[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x===b));render()});
+
+function render(){({people:vPeople,page:vPage,text:vText,audit:vAudit,export:vExport,set:vSet}[view])()}
+
+// ---------- 选择人物弹窗 ----------
+function pick({title,gen,exclude,onPick}){
+ const m=document.createElement("div");m.className="modal";
+ m.innerHTML=`<div class="box"><h3 style="margin-top:0">${esc(title)}</h3><input type="search" id="pq" placeholder="输入姓名搜索" autofocus><div class="mut" style="margin:4px 0">${gen?`优先显示第 ${gen} 代的人`:""}</div><div id="pr"></div><div style="text-align:right;margin-top:8px"><button id="pc">取消</button></div></div>`;
+ document.body.appendChild(m);
+ const draw=()=>{
+  const q=m.querySelector("#pq").value.trim();let L=[];
+  if(q){for(const p of P.values()){if(exclude&&exclude.has(p.id))continue;if(p.name.includes(q)||p.courtesy.includes(q))L.push(p)}
+   L.sort((a,b)=>((gen&&a.gen===gen?0:1)-(gen&&b.gen===gen?0:1))||(a.name===q?0:1)-(b.name===q?0:1)||a.id-b.id)}
+  m.querySelector("#pr").innerHTML=L.slice(0,40).map(p=>`<div class="li" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代 · ${p.page??"?"}页${p.father?" · 父："+esc(nameOf(p.father)):""}</span><div class="mut">${esc(p.source.slice(0,60))}</div></div>`).join("")||(q?'<div class="mut">没有找到</div>':"");
+ };
+ m.querySelector("#pq").oninput=draw;m.querySelector("#pc").onclick=()=>m.remove();
+ m.onclick=e=>{if(e.target===m)m.remove();const li=e.target.closest(".li");if(li){const id=+li.dataset.id;m.remove();onPick(id)}};
+ m.querySelector("#pq").focus();
 }
-function open_(p){
- p=Math.min(777,Math.max(1,p||1));page=p;$("#pn").value=p;
- const n=String(p).padStart(4,"0");
- $("#img").src="img/book/"+n+".jpg";$("#imgl").href="img/book/"+n+".jpg";
- const orig=book[p-1].t;
- $("#txt").value=edits[p]!==undefined?edits[p]:orig;
- $("#state").textContent=edits[p]!==undefined?"（这一页已有人工修改）":"（原始识别文字）";
+
+// ---------- 原书扫描页查看器 ----------
+function scanHTML(page){
+ if(page==null)return '<div class="scan"><div class="bar">没有页码</div></div>';
+ return `<div class="scan"><div class="bar"><button data-sc="-1">‹</button><b>第 ${page} 页</b><button data-sc="1">›</button>
+ <input type="number" id="scgo" value="${page}" min="1" max="777" style="width:70px"><button data-sc="go">跳转</button>
+ <button data-zm="-25">缩小</button><span class="mut">${S.zoom}%</span><button data-zm="25">放大</button>
+ <a href="img/book/${String(page).padStart(4,"0")}.jpg" target="_blank" class="mut">原图</a></div>
+ <div class="wrap"><img id="scimg" src="img/book/${String(page).padStart(4,"0")}.jpg" style="width:${S.zoom}%"></div></div>`;
 }
-async function savePage(){
- const t=$("#txt").value;const btn=$("#save");btn.disabled=true;msg("正在保存…");
- try{
-  const cur=await getFile("data/edits.json");const e=cur.text?JSON.parse(cur.text):{};
-  if(t===book[page-1].t)delete e[page];else e[page]=t;
-  await putFile("data/edits.json",JSON.stringify(e,null,0),"校对：第 "+page+" 页");
-  edits=e;open_(page);listEdited();
-  msg("已保存第 "+page+" 页。网站约 1 分钟后更新。","ok");
- }catch(err){msg(err.message,"err")}
- btn.disabled=false;
+function bindScan(root,after){
+ root.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{const d=b.dataset.sc;let p=S.scanPage;p=d==="go"?+root.querySelector("#scgo").value:p+ +d;S.scanPage=Math.min(777,Math.max(1,p||1));after()});
+ root.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));after()});
 }
-async function revertPage(){
- if(!confirm("确定要把第 "+page+" 页还原成原来的识别文字吗？"))return;
- $("#txt").value=book[page-1].t;await savePage();
+
+// ---------- 人物视图 ----------
+function filtered(){
+ const q=S.q.trim();const out=[];
+ for(const p of P.values()){
+  if(S.gen&&p.gen!==+S.gen)continue;
+  if(S.flt==="nofather"&&(p.father||p.gen===1))continue;
+  if(S.flt==="auto"&&p.status==="verified")continue;
+  if(S.flt==="verified"&&p.status!=="verified")continue;
+  if(S.flt==="nochild"&&(C.get(p.id)||[]).length)continue;
+  if(q){ if(/^#\d+$/.test(q)){if(p.id!==+q.slice(1))continue} else if(/^p\d+$/i.test(q)){if(p.page!==+q.slice(1))continue}
+    else if(!(p.name.includes(q)||p.courtesy.includes(q)||p.alias.includes(q)||p.source.includes(q)||p.notes.includes(q)))continue}
+  out.push(p);
+ }
+ return out;
 }
-async function saveSettings(){
- const noindex=$("#noindex").checked,email=$("#email").value.trim();
- if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg("邮箱格式不对。","err");return}
- const btn=$("#saveSet");btn.disabled=true;msg("正在保存设置…");
- try{
-  await putFile("data/settings.json",JSON.stringify({noindex,reportEmail:email}),"设置：noindex="+noindex);
-  await putFile("robots.txt",noindex?"User-agent: *\nDisallow: /\n":"User-agent: *\nAllow: /\n","robots.txt");
-  await putFile("_headers","/*\n  X-Robots-Tag: "+(noindex?"noindex, nofollow":"all")+"\n","响应头 X-Robots-Tag");
-  msg("设置已保存。网站约 1 分钟后生效。","ok");
- }catch(err){msg(err.message,"err")}
- btn.disabled=false;
+function vPeople(){
+ const m=$("#main");
+ const gens=[...new Set([...P.values()].map(p=>p.gen).filter(x=>x!=null))].sort((a,b)=>a-b);
+ const total=P.size,nof=[...P.values()].filter(p=>!p.father&&p.gen!==1).length,au=[...P.values()].filter(p=>p.status!=="verified").length;
+ const L=filtered(),PER=50,pages=Math.max(1,Math.ceil(L.length/PER));S.pg=Math.min(S.pg,pages-1);
+ m.innerHTML=`<div class="split"><div class="card" style="padding:8px">
+  <div class="row"><input type="search" id="q" placeholder="姓名/字号/原文；#编号；p页码" value="${esc(S.q)}" style="flex:1">
+  <button class="pri" id="newp">+ 新增</button></div>
+  <div class="row" style="margin-top:6px"><select id="gsel" style="flex:1"><option value="">全部代数</option>${gens.map(g=>`<option value="${g}" ${S.gen==g?"selected":""}>第 ${g} 代</option>`).join("")}</select></div>
+  <div class="chips">
+   <span class="chip ${S.flt===""?"on":""}" data-f="">全部 ${total}</span>
+   <span class="chip ${S.flt==="nofather"?"on":""}" data-f="nofather">没有父亲 ${nof}</span>
+   <span class="chip ${S.flt==="auto"?"on":""}" data-f="auto">未核对 ${au}</span>
+   <span class="chip ${S.flt==="verified"?"on":""}" data-f="verified">已核对 ${total-au}</span>
+   <span class="chip ${S.flt==="nochild"?"on":""}" data-f="nochild">没有子女</span></div>
+  <div class="mut" style="margin:4px 2px">共 ${L.length} 人 · 第 ${S.pg+1}/${pages} 页</div>
+  <div id="lst">${L.slice(S.pg*PER,S.pg*PER+PER).map(p=>`<div class="li ${S.sel===p.id?"sel":""}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代</span>${p.status==="verified"?'<span class="tag ok">已核对</span>':""}${!p.father&&p.gen!==1?'<span class="tag bad">无父亲</span>':""}<div class="mut">${p.father?"父："+esc(nameOf(p.father))+" · ":""}${p.page??"?"}页 · ${esc(p.source.slice(0,28))}</div></div>`).join("")}</div>
+  <div class="row" style="justify-content:center;margin-top:6px"><button id="pp" ${S.pg<=0?"disabled":""}>‹ 上一页</button><button id="pn" ${S.pg>=pages-1?"disabled":""}>下一页 ›</button></div>
+ </div><div id="ed"></div></div>`;
+ $("#q").oninput=e=>{S.q=e.target.value;S.pg=0;clearTimeout(window._t);window._t=setTimeout(()=>{const pos=e.target.selectionStart;vPeople();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)},250)};
+ $("#gsel").onchange=e=>{S.gen=e.target.value;S.pg=0;vPeople()};
+ m.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{S.flt=c.dataset.f;S.pg=0;vPeople()});
+ $("#pp").onclick=()=>{S.pg--;vPeople()};$("#pn").onclick=()=>{S.pg++;vPeople()};
+ $("#lst").onclick=e=>{const li=e.target.closest(".li");if(li){S.sel=+li.dataset.id;S.scanPage=null;vPeople()}};
+ $("#newp").onclick=()=>newPerson(null);
+ if(S.sel&&P.has(S.sel))editor(S.sel);else $("#ed").innerHTML='<div class="card mut">从左边选一个人，或点“+ 新增”。右边会出现这个人的原书扫描页和可编辑的资料。</div>';
 }
-function tab(n){
- $("#p1").style.display=n==1?"":"none";$("#p2").style.display=n==2?"":"none";
- $("#t1").className=n==1?"on":"";$("#t2").className=n==2?"on":"";
+
+function field(k,label,v,type="text"){return `<div><label class="f">${label}</label><input type="${type}" data-k="${k}" value="${esc(v)}"></div>`}
+function editor(id){
+ const p=P.get(id);const box=$("#ed");
+ if(S.scanPage==null)S.scanPage=p.page||1;
+ const kids=C.get(id)||[],sib=p.father?(C.get(p.father)||[]).filter(x=>x!==id):[];
+ const A=anc(id);
+ box.innerHTML=`<div class="split2"><div>${scanHTML(S.scanPage)}</div><div>
+ <div class="card"><div class="row"><h3 style="margin:0">${esc(p.name)}</h3><span class="mut">编号 #${p.id} · 第 ${p.gen??"?"} 代 · 书中第 ${p.page??"?"} 页</span>${p.status==="verified"?'<span class="tag ok">已核对</span>':""}</div>
+  <label class="f" style="margin-top:8px">书中原文（可对照左边扫描页修改）</label>
+  <textarea data-k="source" rows="4">${esc(p.source)}</textarea></div>
+ <div class="card"><div class="grid g3">
+  ${field("name","姓名",p.name)}${field("courtesy","字",p.courtesy)}${field("alias","号 / 讳",p.alias)}
+  ${field("generation","第几代",p.gen??"","number")}
+  <div><label class="f">关系</label><select data-k="kind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${p.kind===k?"selected":""}>${v}</option>`).join("")}</select></div>
+  <div><label class="f">性别</label><select data-k="gender"><option value="">未填</option><option value="男" ${p.gender==="男"?"selected":""}>男</option><option value="女" ${p.gender==="女"?"selected":""}>女</option></select></div>
+  ${field("spouses","配偶",p.spouses)}${field("born","出生",p.born)}${field("died","去世",p.died)}
+  ${field("residence","居住地",p.residence)}${field("page","原书页码",p.page??"","number")}
+  <div><label class="f">父亲</label><div class="row"><b id="fa">${p.father?brief(P.get(p.father)):"（无）"}</b><button id="chf">更换</button>${p.father?'<button id="clf">清除</button>':""}</div></div>
+ </div>
+ <label class="f" style="margin-top:8px">备注</label><textarea data-k="notes" rows="2">${esc(p.notes)}</textarea>
+ <div class="row" style="margin-top:10px"><button class="pri" id="sv">保存</button><button id="svv">保存并标记已核对</button><span class="sp" style="flex:1"></span>
+  <button id="mg">合并到…</button><button class="dng" id="del">删除</button></div></div>
+ <div class="card"><div class="lbl mut">祖先</div>${A.length?A.map(x=>`<a class="pl" data-go="${x}">${esc(nameOf(x))}</a><span class="mut">(${P.get(x).gen??"?"}代)</span>`).join(" → ")+" → <b>"+esc(p.name)+"</b>":'<span class="mut">没有（未接上父亲，或是第一代）</span>'}
+  <div class="mut" style="margin-top:8px">子女（${kids.length}）<button id="addk" style="margin-left:6px">+ 新增子女</button>${sib.length||p.father?'<button id="addb" style="margin-left:4px">+ 新增兄弟</button>':""}</div>
+  <div>${kids.map(k=>`<span style="margin-right:10px"><a class="pl" data-go="${k}">${esc(nameOf(k))}</a><a data-det="${k}" title="从他的子女中移除（变成无父亲）" style="cursor:pointer;color:var(--bad)"> ✕</a></span>`).join("")||'<span class="mut">无</span>'}</div>
+  ${sib.length?`<div class="mut" style="margin-top:6px">兄弟（${sib.length}）</div><div>${sib.map(k=>`<a class="pl" data-go="${k}" style="margin-right:10px">${esc(nameOf(k))}</a>`).join("")}</div>`:""}
+  ${kids.length?`<div class="mut" style="margin-top:8px">后代共 ${descCount(id)} 人</div><ul class="tree">${treeHTML(id,0)}</ul>`:""}
+ </div></div></div>`;
+ bindScan(box,()=>editor(id));
+ const rd=()=>{const f={};box.querySelectorAll("[data-k]").forEach(e=>{f[e.dataset.k]=e.value});return f};
+ const save=async(verified)=>{
+  const f=rd();f.generation=f.generation===""?null:+f.generation;f.page=f.page===""?null:+f.page;
+  if(verified)f.status="verified";
+  await guard(async()=>{const r=await api("PATCH","person/"+id,f);apply(r);toast("已保存","ok");vPeople()});
+ };
+ box.querySelector("#sv").onclick=()=>save(false);box.querySelector("#svv").onclick=()=>save(true);
+ box.querySelector("#chf").onclick=()=>pick({title:"选择父亲",gen:p.gen?p.gen-1:null,exclude:new Set([id]),onPick:async fid=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:fid});apply(r);toast("已更换父亲（后代的代数已同步调整）","ok");vPeople()})});
+ const cl=box.querySelector("#clf");if(cl)cl.onclick=()=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:null});apply(r);toast("已清除父亲","ok");vPeople()});
+ box.querySelector("#del").onclick=()=>{
+  const k=(C.get(id)||[]).length;
+  const up=k?confirm(`要删除“${p.name}”。\n他有 ${k} 个子女。\n\n点“确定”：子女改接到他的父亲名下。\n点“取消”：再选择其他方式。`):true;
+  let mode="up";
+  if(k&&!up){if(!confirm("改为：子女变成“无父亲”，之后你再重新安排？（取消则不删除）"))return;mode="orphan"}
+  if(!k&&!confirm(`确定删除“${p.name}”吗？（可以在“操作记录”里撤销）`))return;
+  guard(async()=>{const r=await api("DELETE","person/"+id+"?mode="+mode);S.sel=null;apply(r);toast("已删除，可在操作记录里撤销","ok");vPeople()});
+ };
+ box.querySelector("#mg").onclick=()=>pick({title:`把“${p.name}”合并到哪个人？（他的子女会归到那个人名下，这条记录会被删除）`,gen:p.gen,exclude:new Set([id]),onPick:t=>{
+  if(!confirm(`确认：把“${p.name}”合并到“${nameOf(t)}”？`))return;
+  guard(async()=>{const r=await api("POST","merge",{source:id,target:t});S.sel=t;apply(r);toast("已合并","ok");vPeople()})}});
+ const addChild=(father)=>{const n=prompt("新增人物的姓名：");if(!n)return;guard(async()=>{const r=await api("POST","person",{name:n,father_id:father});apply(r);S.sel=r.id;S.scanPage=null;toast("已新增","ok");vPeople()})};
+ box.querySelector("#addk").onclick=()=>addChild(id);
+ const ab=box.querySelector("#addb");if(ab)ab.onclick=()=>addChild(p.father);
+ box.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{S.sel=+a.dataset.go;S.scanPage=null;vPeople()});
+ box.querySelectorAll("[data-det]").forEach(a=>a.onclick=()=>{const k=+a.dataset.det;if(confirm(`把“${nameOf(k)}”从“${p.name}”的子女中移除？（他会变成“无父亲”）`))guard(async()=>{const r=await api("PATCH","person/"+k,{father_id:null});apply(r);vPeople()})});
 }
-$("#loginBtn").onclick=login;
-$("#tok").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
-$("#t1").onclick=()=>tab(1);$("#t2").onclick=()=>tab(2);
-$("#go").onclick=()=>open_(+$("#pn").value);
-$("#prev").onclick=()=>open_(page-1);$("#next").onclick=()=>open_(page+1);
-$("#save").onclick=savePage;$("#revert").onclick=revertPage;$("#saveSet").onclick=saveSettings;
-$("#logout").onclick=()=>{localStorage.removeItem("zupu_token");location.reload()};
-if(token)login();else $("#login").style.display="";
+function treeHTML(id,d){return (C.get(id)||[]).map(k=>{const q=P.get(k);const n=(C.get(k)||[]).length;return `<li><a class="pl" data-go="${k}">${esc(q.name)}</a> <span class="mut">${q.gen??"?"}代</span>${n&&d<2?`<ul>${treeHTML(k,d+1)}</ul>`:n?` <span class="mut">…后代${descCount(k)}人</span>`:""}</li>`}).join("")}
+async function newPerson(father){
+ const n=prompt("新增人物的姓名：");if(!n)return;
+ const g=prompt("第几代？（可留空）","");
+ guard(async()=>{const r=await api("POST","person",{name:n,father_id:father,generation:g?+g:null});apply(r);S.sel=r.id;S.scanPage=null;vPeople()});
+}
+
+// ---------- 页面对照 ----------
+function pageText(n){return pageEdits.has(n)?pageEdits.get(n):(book&&book[n-1]?book[n-1].t:"")}
+function vPage(){
+ if(!S.cmp)S.cmp=66;const n=S.cmp;
+ const L=[...P.values()].filter(p=>p.page===n).sort((a,b)=>a.id-b.id);
+ const m=$("#main");
+ const vd=L.filter(p=>p.status==="verified").length;
+ m.innerHTML=`<div class="split2"><div>${scanHTMLCmp(n)}</div><div>
+  <div class="card"><div class="row"><b>第 ${n} 页的人物</b><span class="mut">共 ${L.length} 人，已核对 ${vd} 人</span><span style="flex:1"></span>
+   <button id="vall">本页全部标记已核对</button><button class="pri" id="addp">+ 新增本页人物</button></div>
+   <details style="margin-top:6px"><summary class="mut">本页 OCR 文字（可复制；要修改请到“页面文字”）</summary><pre class="src">${esc(pageText(n))}</pre></details></div>
+  ${L.map(p=>`<div class="pcard ${p.status==="verified"?"vd":""}" data-id="${p.id}">
+   <div class="row"><b>#${p.id}</b><span class="mut">第${p.gen??"?"}代 · 父：</span><a class="pl" data-go="${p.id}">${p.father?esc(nameOf(p.father)):"（无）"}</a><button data-chf="${p.id}">改父亲</button><span style="flex:1"></span><label class="mut"><input type="checkbox" data-vd ${p.status==="verified"?"checked":""}> 已核对</label></div>
+   <div class="grid g3" style="margin-top:4px">
+    <div><label class="f">姓名</label><input type="text" data-k="name" value="${esc(p.name)}"></div>
+    <div><label class="f">字</label><input type="text" data-k="courtesy" value="${esc(p.courtesy)}"></div>
+    <div><label class="f">配偶</label><input type="text" data-k="spouses" value="${esc(p.spouses)}"></div></div>
+   <label class="f" style="margin-top:4px">书中原文</label><textarea data-k="source" rows="2">${esc(p.source)}</textarea>
+   <div class="row" style="margin-top:4px"><button class="pri" data-save>保存</button><button data-open>在“人物”里详细编辑</button></div></div>`).join("")||'<div class="card mut">这一页还没有人物记录。</div>'}
+ </div></div>`;
+ bindCmp(m,n);
+ m.querySelectorAll(".pcard").forEach(c=>{
+  const id=+c.dataset.id;
+  const get=()=>{const f={};c.querySelectorAll("[data-k]").forEach(e=>f[e.dataset.k]=e.value);f.status=c.querySelector("[data-vd]").checked?"verified":"auto";return f};
+  c.querySelector("[data-save]").onclick=()=>guard(async()=>{const r=await api("PATCH","person/"+id,get());apply(r);toast("已保存","ok");vPage()});
+  c.querySelector("[data-vd]").onchange=()=>guard(async()=>{const r=await api("PATCH","person/"+id,{status:c.querySelector("[data-vd]").checked?"verified":"auto"});apply(r);vPage()});
+  c.querySelector("[data-open]").onclick=()=>{S.sel=id;S.scanPage=n;view="people";document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="people"));render()};
+  c.querySelector("[data-go]").onclick=()=>{S.sel=id;S.scanPage=n;view="people";document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="people"));render()};
+  c.querySelector("[data-chf]").onclick=()=>{const p=P.get(id);pick({title:"选择父亲",gen:p.gen?p.gen-1:null,exclude:new Set([id]),onPick:fid=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:fid});apply(r);vPage()})})};
+ });
+ $("#vall").onclick=()=>guard(async()=>{for(const p of L)if(p.status!=="verified")apply(await api("PATCH","person/"+p.id,{status:"verified"}));toast("本页已全部标记","ok");vPage()});
+ $("#addp").onclick=()=>{const nm=prompt("姓名：");if(!nm)return;const g=prompt("第几代？","");pick({title:"选择他的父亲（找不到可取消，之后再接）",gen:g?+g-1:null,onPick:fid=>mk(fid),});
+  const mk=fid=>guard(async()=>{const r=await api("POST","person",{name:nm,father_id:fid,generation:g?+g:undefined,page:n});apply(r);vPage()})};
+}
+function scanHTMLCmp(n){return `<div class="scan"><div class="bar"><button data-cm="-1">‹ 上一页</button><b>第 ${n} 页</b><button data-cm="1">下一页 ›</button>
+ <input type="number" id="cmgo" value="${n}" min="1" max="777" style="width:70px"><button data-cm="go">跳转</button>
+ <button data-zm="-25">缩小</button><span class="mut">${S.zoom}%</span><button data-zm="25">放大</button></div>
+ <div class="wrap"><img src="img/book/${String(n).padStart(4,"0")}.jpg" style="width:${S.zoom}%"></div></div>`}
+function bindCmp(root,n){
+ root.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const d=b.dataset.cm;S.cmp=Math.min(777,Math.max(1,d==="go"?+root.querySelector("#cmgo").value||1:n+ +d));vPage()});
+ root.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));vPage()});
+}
+
+// ---------- 页面文字 ----------
+function vText(){
+ if(!S.tp)S.tp=66;const n=S.tp;const m=$("#main");
+ m.innerHTML=`<div class="split2"><div>${scanHTMLCmpT(n)}</div><div class="card">
+  <div class="mut">这里改的是前台“全文搜索”和阅读页上显示的整页文字。</div>
+  <textarea id="tx" rows="26" style="margin-top:6px">${esc(pageText(n))}</textarea>
+  <div class="row" style="margin-top:8px"><button class="pri" id="stx">保存本页文字</button><button id="rtx">还原为 OCR 原文</button><span class="mut">${pageEdits.has(n)?"（本页有人工修改）":"（OCR 原文）"}</span></div>
+  <div class="mut" style="margin-top:8px">已改过的页：${[...pageEdits.keys()].sort((a,b)=>a-b).map(k=>`<a class="pl" data-pg="${k}">${k}</a>`).join("、")||"无"}</div></div></div>`;
+ m.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const d=b.dataset.cm;S.tp=Math.min(777,Math.max(1,d==="go"?+m.querySelector("#cmgo").value||1:n+ +d));vText()});
+ m.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));vText()});
+ m.querySelectorAll("[data-pg]").forEach(a=>a.onclick=()=>{S.tp=+a.dataset.pg;vText()});
+ $("#stx").onclick=()=>guard(async()=>{const t=$("#tx").value;await api("PUT","page/"+n,{text:t});if(book[n-1]&&t===book[n-1].t){pageEdits.delete(n)}else pageEdits.set(n,t);toast("已保存，前台约 1 分钟内更新","ok");vText()});
+ $("#rtx").onclick=()=>{if(confirm("还原为 OCR 原文？"))guard(async()=>{await api("PUT","page/"+n,{revert:true});pageEdits.delete(n);vText()})};
+}
+function scanHTMLCmpT(n){return scanHTMLCmp(n)}
+
+// ---------- 操作记录 ----------
+async function vAudit(){
+ const m=$("#main");m.innerHTML='<div class="card">加载中…</div>';
+ await guard(async()=>{
+  const r=await api("GET","audit");const AN={update:"修改",create:"新增",delete:"删除",merge:"合并"};
+  m.innerHTML=`<div class="card"><b>最近 200 条操作</b> <span class="mut">（撤销只能回到那一步之前的状态，建议从最新的一条开始撤）</span>
+  <table><tr><th>时间</th><th>操作</th><th>对象</th><th></th></tr>${r.items.map(x=>`<tr><td>${esc(x.ts.replace("T"," ").slice(0,19))}</td><td>${AN[x.action]||x.action}</td><td>${esc(x.label||"")} <span class="mut">#${x.person_id??""}</span></td><td>${x.undone?'<span class="mut">已撤销</span>':`<button data-u="${x.id}">撤销</button>`}</td></tr>`).join("")}</table></div>`;
+  m.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>guard(async()=>{const r=await api("POST","undo/"+b.dataset.u,{});apply(r);toast("已撤销","ok");vAudit()}));
+ });
+}
+
+// ---------- 导出 ----------
+function dl(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function csvCell(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function vExport(){
+ $("#main").innerHTML=`<div class="card"><h3 style="margin-top:0">导出数据</h3><p class="mut">导出的是你现在后台里的全部人物（共 ${P.size} 人）。</p>
+ <div class="row"><button class="pri" id="e1">导出 Excel（CSV）</button><button id="e2">导出 GEDCOM（家谱软件通用格式）</button><button id="e3">导出完整备份（JSON）</button></div></div>`;
+ $("#e1").onclick=()=>{
+  const H=["编号","姓名","字","号/讳","第几代","父亲编号","父亲姓名","关系","性别","配偶","出生","去世","居住地","备注","原书页码","书中原文","状态"];
+  const L=[H.join(",")];
+  for(const p of [...P.values()].sort((a,b)=>a.id-b.id))L.push([p.id,p.name,p.courtesy,p.alias,p.gen,p.father,nameOf(p.father),KIND[p.kind],p.gender,p.spouses,p.born,p.died,p.residence,p.notes,p.page,p.source,p.status==="verified"?"已核对":"未核对"].map(csvCell).join(","));
+  dl("族谱人物.csv","\ufeff"+L.join("\r\n"),"text/csv");
+ };
+ $("#e2").onclick=()=>{
+  const o=["0 HEAD","1 SOUR zupu","1 CHAR UTF-8","1 GEDC","2 VERS 5.5.1"];
+  for(const p of P.values()){o.push(`0 @I${p.id}@ INDI`,`1 NAME ${p.name} /黄/`);if(p.gender)o.push("1 SEX "+(p.gender==="女"?"F":"M"));else o.push("1 SEX M");
+   if(p.born)o.push("1 BIRT","2 DATE "+p.born);if(p.died)o.push("1 DEAT","2 DATE "+p.died);if(p.residence)o.push("1 RESI","2 PLAC "+p.residence);
+   const nt=[p.courtesy&&"字"+p.courtesy,p.alias&&"号/讳"+p.alias,p.spouses&&"配偶："+p.spouses,p.notes,"原书第"+p.page+"页："+p.source].filter(Boolean).join("；").replace(/\n/g," ");o.push("1 NOTE "+nt);
+   if(p.father)o.push(`1 FAMC @F${p.father}@`);if((C.get(p.id)||[]).length)o.push(`1 FAMS @F${p.id}@`)}
+  for(const [f,k] of C){o.push(`0 @F${f}@ FAM`,`1 HUSB @I${f}@`);k.forEach(x=>o.push(`1 CHIL @I${x}@`))}
+  o.push("0 TRLR");dl("族谱.ged",o.join("\n"),"text/plain");
+ };
+ $("#e3").onclick=()=>dl("族谱备份-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({persons:[...P.values()],pageEdits:[...pageEdits]}),"application/json");
+}
+
+// ---------- 设置 ----------
+async function vSet(){
+ const m=$("#main");m.innerHTML='<div class="card">加载中…</div>';
+ await guard(async()=>{
+  const r=await api("GET","settings");const s=r.settings;
+  m.innerHTML=`<div class="card" style="max-width:640px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ni" ${s.noindex==="1"?"checked":""}> <b>不让搜索引擎收录（noindex）</b></label>
+  <p class="mut">打开后同时生效：robots.txt 禁止抓取 + 网页响应头 noindex。这不是密码，知道网址的人仍然可以打开。已被收录的页面需要等搜索引擎重新抓取。</p></div>
+  <div class="card" style="max-width:640px"><label class="f">“报告错误”收件邮箱（会公开显示给访问者；留空则不显示）</label><input type="text" id="em" value="${esc(s.reportEmail||"")}"></div>
+  <button class="pri" id="ss">保存设置</button> <span class="mut">管理员密码在 Cloudflare 的“Variables and secrets”里修改（变量名 ADMIN_PASSWORD）。</span>`;
+  $("#ss").onclick=()=>guard(async()=>{await api("PUT","settings",{noindex:$("#ni").checked,reportEmail:$("#em").value});toast("已保存","ok")});
+ });
+}
+
+// ---------- 启动 ----------
+(async()=>{
+ const r=await fetch("/api/admin/me",{credentials:"same-origin"});
+ if(r.ok)start();else showLogin();
+})();
 </script>
 </body>
 </html>

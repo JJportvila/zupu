@@ -56,7 +56,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
 <script>
 // 如需“报告错误”功能，把下面改成你的联系邮箱，例如 "mailto:xxx@xxx.com"；留空则不显示。
 let REPORT="";
-let books=[],data={},people=[],$=s=>document.querySelector(s);
+let books=[],data={},people=[],PCOUNT=0,$=s=>document.querySelector(s);
 const out=$("#out"),q=$("#q"),bk=$("#bk");
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 async function load(id){if(!data[id])data[id]=await (await fetch("data/"+id+".json")).json();return data[id]}
@@ -65,12 +65,18 @@ async function init(){
  books.forEach(b=>bk.insertAdjacentHTML("beforeend",`<option value="${b.id}">${b.title}</option>`));
  if(books.length<2)bk.style.display="none";
  await Promise.all(books.map(b=>load(b.id)));
- people=await (await fetch("data/people.json")).json();
+ try{
+  const rows=await (await fetch("/api/people")).json();
+  const ch={};
+  for(const r of rows){people[r[0]]=[r[1],r[2],r[3],r[4],[],r[14]+(r[13]?"　备注："+r[13]:"")];if(r[4]){(ch[r[4]]=ch[r[4]]||[]).push([r[16],r[0]])}}
+  for(const f in ch){if(people[f])people[f][4]=ch[f].sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[1])}
+  for(const i in people){const p=people[i];if(p[3]!=null&&!people[p[3]])p[3]=null}
+  PCOUNT=rows.length;
+ }catch(e){out.innerHTML='<div class="card">人物数据暂时无法加载，请稍后刷新。</div>';return}
  // 后台修改：人工校对的页面文字 + 站点设置
- try{const ed=await (await fetch("data/edits.json?v="+Date.now())).json();
-  for(const b of books)for(const pg of data[b.id])if(ed[pg.p]!==undefined)pg.t=ed[pg.p];}catch(e){}
- try{const st=await (await fetch("data/settings.json?v="+Date.now())).json();
-  if(st.reportEmail)REPORT="mailto:"+st.reportEmail;}catch(e){}
+ try{const ov=await (await fetch("/api/overlay")).json();
+  for(const b of books)for(const pg of data[b.id])if(ov.edits[pg.p]!==undefined)pg.t=ov.edits[pg.p];
+  if(ov.reportEmail)REPORT="mailto:"+ov.reportEmail;}catch(e){}
  route();
 }
 function hl(t,terms){let h=esc(t);terms.forEach(w=>{const e=esc(w).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");h=h.replace(new RegExp(e,"g"),m=>"<mark>"+m+"</mark>")});return h}
@@ -144,7 +150,7 @@ function more(terms){
 }
 function home(){
  const b=books[0];
- out.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">${b.title}</h3><div class="src">共 ${b.n} 页 · 已整理人物 ${people.length} 位</div>
+ out.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">${b.title}</h3><div class="src">共 ${b.n} 页 · 已整理人物 ${PCOUNT} 位</div>
  <p>在上面的搜索框输入<b>人名</b>（如“起贤”）可查看这个人的<b>父亲、祖先、子女、兄弟和全部后代</b>；输入<b>地名或其他词</b>（如“新加坡”“印尼”）可全文搜索。</p>
  <p><button onclick="location.hash='#/b/${b.id}/1'">从第 1 页开始阅读原书</button></p></div>`;
 }
