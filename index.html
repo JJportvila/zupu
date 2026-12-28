@@ -563,7 +563,8 @@ function rawToBlocks(n,raw){
  const out=[];let lastY=null,prevMarker=false;
  L.forEach((ln,i)=>{
   const m=ln.match(MK);
-  if(m&&imgs[+m[1]-1]){const im=imgs[+m[1]-1];const y=prevMarker&&lastY!=null?lastY:im.y;out.push({...im,y});lastY=y;prevMarker=true;return}
+  if(m){const im=imgs[+m[1]-1];if(!im)return; // 标记对应的照片不存在：忽略
+   out.push({...im});lastY=im.y;prevMarker=true;return}
   out.push({t:ln,y:i===0?0.04:(i===L.length-1&&/^[—\-\s\d]{1,6}$/.test(ln)?0.99:(prevMarker&&lastY!=null?lastY:0.5))});
   prevMarker=false;
  });
