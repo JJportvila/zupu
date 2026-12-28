@@ -89,7 +89,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const KIND={son:"亲生",adopted:"继子/养子",married:"入赘"};
 const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort"];
 let P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
-let S={up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
+let S={hd:true,up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
 
 function toast(t,cls){const e=document.createElement("div");e.className="toast "+(cls||"");e.textContent=t;$("#tt").appendChild(e);setTimeout(()=>e.remove(),cls==="err"?5000:2200)}
 async function api(method,path,body){
@@ -163,15 +163,19 @@ function pick({title,gen,exclude,onPick}){
 }
 
 // ---------- 原书扫描页查看器 ----------
+const imgSrc=n=>S.hd?`/api/admin/hd/${n}`:`img/book/${String(n).padStart(4,"0")}.jpg`;
+const hdBox=()=>`<label class="mut" style="white-space:nowrap"><input type="checkbox" data-hd ${S.hd?"checked":""}> 高清原图</label>`;
+function bindHd(root,after){const c=root.querySelector("[data-hd]");if(c)c.onchange=()=>{S.hd=c.checked;after()}}
 function scanHTML(page){
  if(page==null)return '<div class="scan"><div class="bar">没有页码</div></div>';
  return `<div class="scan"><div class="bar"><button data-sc="-1">‹</button><b>第 ${page} 页</b><button data-sc="1">›</button>
  <input type="number" id="scgo" value="${page}" min="1" max="777" style="width:70px"><button data-sc="go">跳转</button>
  <button data-zm="-25">缩小</button><span class="mut">${S.zoom}%</span><button data-zm="25">放大</button>
- <a href="img/book/${String(page).padStart(4,"0")}.jpg" target="_blank" class="mut">原图</a></div>
- <div class="wrap"><img id="scimg" src="img/book/${String(page).padStart(4,"0")}.jpg" style="width:${S.zoom}%"></div></div>`;
+ ${hdBox()}<a href="${imgSrc(page)}" target="_blank" class="mut">新窗口</a></div>
+ <div class="wrap"><img id="scimg" src="${imgSrc(page)}" style="width:${S.zoom}%"></div></div>`;
 }
 function bindScan(root,after){
+ bindHd(root,after);
  root.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{const d=b.dataset.sc;let p=S.scanPage;p=d==="go"?+root.querySelector("#scgo").value:p+ +d;S.scanPage=Math.min(777,Math.max(1,p||1));after()});
  root.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));after()});
 }
@@ -353,9 +357,10 @@ function vPage(){
 }
 function scanHTMLCmp(n){return `<div class="scan"><div class="bar"><button data-cm="-1">‹ 上一页</button><b>第 ${n} 页</b><button data-cm="1">下一页 ›</button>
  <input type="number" id="cmgo" value="${n}" min="1" max="777" style="width:70px"><button data-cm="go">跳转</button>
- <button data-zm="-25">缩小</button><span class="mut">${S.zoom}%</span><button data-zm="25">放大</button></div>
- <div class="wrap"><img src="img/book/${String(n).padStart(4,"0")}.jpg" style="width:${S.zoom}%"></div></div>`}
+ <button data-zm="-25">缩小</button><span class="mut">${S.zoom}%</span><button data-zm="25">放大</button>${hdBox()}</div>
+ <div class="wrap"><img src="${imgSrc(n)}" style="width:${S.zoom}%"></div></div>`}
 function bindCmp(root,n){
+ bindHd(root,()=>render());
  root.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const d=b.dataset.cm;S.cmp=Math.min(777,Math.max(1,d==="go"?+root.querySelector("#cmgo").value||1:n+ +d));vPage()});
  root.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));vPage()});
 }
@@ -368,6 +373,7 @@ function vText(){
   <textarea id="tx" rows="26" style="margin-top:6px">${esc(pageText(n))}</textarea>
   <div class="row" style="margin-top:8px"><button class="pri" id="stx">保存本页文字</button><button id="rtx">还原为 OCR 原文</button><span class="mut">${pageEdits.has(n)?"（本页有人工修改）":"（OCR 原文）"}</span></div>
   <div class="mut" style="margin-top:8px">已改过的页：${[...pageEdits.keys()].sort((a,b)=>a-b).map(k=>`<a class="pl" data-pg="${k}">${k}</a>`).join("、")||"无"}</div></div></div>`;
+ bindHd(m,()=>vText());
  m.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const d=b.dataset.cm;S.tp=Math.min(777,Math.max(1,d==="go"?+m.querySelector("#cmgo").value||1:n+ +d));vText()});
  m.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));vText()});
  m.querySelectorAll("[data-pg]").forEach(a=>a.onclick=()=>{S.tp=+a.dataset.pg;vText()});

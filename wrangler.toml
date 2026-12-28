@@ -6,3 +6,7 @@ compatibility_date = "2025-01-01"
 binding = "DB"
 database_name = "zupu-db"
 database_id = "38adf9ac-eb12-4bfa-abdc-1a21a3925813"
+
+[[r2_buckets]]
+binding = "HD"
+bucket_name = "zupu-hd"

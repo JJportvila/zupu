@@ -101,6 +101,14 @@ export async function onRequest({ request, env, params }) {
     try { body = await request.json(); } catch (e) { return err("请求内容不是 JSON"); }
   }
   try {
+    // ---------- 高清原图（来自原 PDF，仅管理员可看）----------
+    if (a === "hd" && b && method === "GET") {
+      const n = parseInt(b, 10);
+      if (!(n >= 1 && n <= 777) || !env.HD) return err("没有这张图", 404);
+      const o = await env.HD.get(String(n).padStart(4, "0") + ".jpg");
+      if (!o) return err("没有这张图", 404);
+      return new Response(o.body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400" } });
+    }
     // ---------- 读取 ----------
     if (a === "me") return json({ ok: true });
     if (a === "snapshot" && method === "GET") {
