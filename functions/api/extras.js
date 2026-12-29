@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
       out[x.person_id] = { r: 1 };
       continue;
     }
-    const o = { bs: x.bsolar, bl: x.blunar, ds: x.dsolar, dl: x.dlunar, bu: x.burial, ph: x.photo ? 1 : 0 };
+    const o = { bs: x.bsolar, bl: x.blunar, ds: x.dsolar, dl: x.dlunar, bu: x.burial, ph: x.photo ? 1 : 0, bh: x.bhour || "", bz: x.bazi || "", bg: x.bgeo || "" };
     if (restricted) o.r = 2; // 仅会员可见
     out[x.person_id] = o;
   }

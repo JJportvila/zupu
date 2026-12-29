@@ -1,6 +1,6 @@
 import { json, err, checkSession, rowArr, attachSpouses, markDirty, getSnapshot, getSettings, cleanExtra, saveExtra } from "../../_lib.js";
 
-const TEXT_FIELDS = { name: 40, courtesy: 40, alias: 60, gender: 4, lineage: 10, spouses: 400, born: 60, died: 60, residence: 120, notes: 4000, source_text: 6000 };
+const TEXT_FIELDS = { name: 40, courtesy: 40, alias: 60, rank: 20, zibei: 4, hui: 40, honor: 10, office: 120, jia: 20, fang: 60, village: 40, wtype: 6, gender: 4, lineage: 10, spouses: 400, born: 60, died: 60, residence: 120, notes: 4000, source_text: 6000 };
 const KINDS = ["son", "adopted", "married", "daughter", "wife"];
 const STATUS = ["auto", "verified"];
 
@@ -12,14 +12,17 @@ function clean(body) {
   for (const [k, max] of Object.entries(TEXT_FIELDS)) {
     if (body[k] !== undefined) f[k] = String(body[k]).trim().slice(0, max);
   }
+  if (body.source !== undefined && body.source_text === undefined) f.source_text = String(body.source).trim().slice(0, TEXT_FIELDS.source_text); // 前端字段名 source
   if ("generation" in body) f.generation = body.generation === null || body.generation === "" ? null : parseInt(body.generation, 10);
   if ("father_id" in body) f.father_id = body.father_id === null || body.father_id === "" ? null : parseInt(body.father_id, 10);
   if ("mother_id" in body) f.mother_id = body.mother_id === null || body.mother_id === "" ? null : parseInt(body.mother_id, 10);
+  for (const k of ["wuhou", "early"]) if (k in body) f[k] = (body[k] === 1 || body[k] === "1" || body[k] === true) ? 1 : 0;
+  if ("bio_father_id" in body) f.bio_father_id = body.bio_father_id === null || body.bio_father_id === "" ? null : parseInt(body.bio_father_id, 10);
   if ("page" in body) f.page = body.page === null || body.page === "" ? null : parseInt(body.page, 10);
   if ("sort" in body) f.sort = parseInt(body.sort, 10) || 0;
   if (body.kind !== undefined) { if (!KINDS.includes(body.kind)) throw new Error("关系类型不对"); f.kind = body.kind; }
   if (body.status !== undefined) { if (!STATUS.includes(body.status)) throw new Error("状态不对"); f.status = body.status; }
-  for (const k of ["generation", "father_id", "mother_id", "page"]) if (k in f && f[k] !== null && !Number.isInteger(f[k])) throw new Error(k + " 必须是整数");
+  for (const k of ["generation", "father_id", "mother_id", "bio_father_id", "page"]) if (k in f && f[k] !== null && !Number.isInteger(f[k])) throw new Error(k + " 必须是整数");
   if ("name" in f && !f.name) throw new Error("姓名不能为空");
   return f;
 }
@@ -257,11 +260,13 @@ export async function onRequest({ request, env, params }) {
     if (a === "person" && !b && method === "POST") {
       const f = clean(body);
       if (!f.name) return err("姓名不能为空");
+      if (!f.gender) f.gender = (f.kind === "wife" || f.kind === "daughter") ? "女" : "男"; // 默认男
       if (f.father_id) {
         const fa = await getP(env, f.father_id);
         if (!fa) return err("找不到选择的父亲");
         if (f.generation === undefined && fa.generation !== null) f.generation = fa.generation + 1;
         if (f.page === undefined && fa.page) f.page = fa.page;
+        for (const k of ['jia', 'fang', 'village']) if (f[k] === undefined && fa[k]) f[k] = fa[k]; // 新增子女沿用父亲的甲、房派、村落
       }
       const cols = Object.keys(f);
       const r = await env.DB.prepare(`INSERT INTO persons(${cols.join(",")},status,updated_at) VALUES(${cols.map(() => "?").join(",")},?,?)`)
@@ -302,7 +307,9 @@ export async function onRequest({ request, env, params }) {
     // ---------- 修改 ----------
     if (a === "person" && b && method === "PATCH") {
       const id = parseInt(b, 10);
-      const r = await applyUpdate(env, id, clean(body));
+      const cf = clean(body);
+      if (cf.father_id) { const me0 = await getP(env, id); if (me0 && me0.kind === "wife") return err("妻子条目不能设父亲（书里不记妻子的父亲）。如果她其实是女儿，请先把类型改为女儿。"); }
+      const r = await applyUpdate(env, id, cf);
       const cur = await getP(env, id);
       if (Object.keys(r.after).length) {
         await audit(env, "update", id, cur.name, r.before, r.after, { delta: r.delta });

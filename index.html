@@ -4,7 +4,7 @@
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#8b2e1f"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>黄氏族谱查询</title>
+<title>石庭黄氏族谱</title>
 <meta name="description" content="黄氏族谱电子版：全文搜索人名、地名，对照原书扫描页。">
 <style>
 :root{--bg:#faf6ee;--card:#fff;--ink:#2b2118;--mut:#8a7a68;--acc:#8b2e1f;--line:#e6dccb}
@@ -48,18 +48,43 @@ body.bookmode{background:#2a2118}
 body.bookmode header{padding:8px 16px}body.bookmode header h1{font-size:17px}
 body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #tip,body.bookmode footer{display:none}
 .bkw{display:flex;flex-direction:column;align-items:center;gap:8px;color:#eee}
-.bkc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.bkc{display:flex;flex-direction:column;gap:6px;align-items:stretch;width:min(1200px,96vw)}
+.bkr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.bkr .sp{flex:1}
+#bkch{max-width:170px}
+.bkg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bksb{display:flex;gap:0;align-items:stretch}
+.bksb input{width:min(240px,46vw);padding:6px 10px;font-size:14px;border:1px solid #cdbfa8;border-radius:6px 0 0 6px;border-right:0}
+.bksb button{border-radius:0 6px 6px 0}
+.bksr{width:min(1200px,96vw);max-height:46vh;overflow:auto;background:#fffdf7;color:#2b2118;border-radius:8px;padding:6px 8px;box-shadow:0 8px 24px rgba(0,0,0,.35);text-align:left}
+.bksr .h{font-size:13px;color:#8a7a68;padding:4px 6px;display:flex;gap:8px;align-items:center}
+.bksr .it{padding:5px 8px;border-top:1px solid #eee3d0;cursor:pointer;font-size:14px;line-height:1.6}
+.bksr .it:hover{background:#f6ebe0}.bksr .it b{color:#8b2e1f}.bksr mark{background:#ffe9a8;color:inherit;padding:0 1px}
+.bksr .pp{display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border:1px solid #d9c9ac;border-radius:12px;cursor:pointer;font-size:13px}
+.bksr .pp:hover{background:#f6ebe0}
 .bkc button,.bkc select{padding:6px 12px;font-size:14px}
 .bkc input[type=number]{width:70px;padding:6px}
-.bkc input[type=range]{width:min(360px,60vw)}
+.bkc input[type=range]{width:min(200px,36vw)}
 .bkst{perspective:2600px;position:relative;display:flex;justify-content:center}
+.bka{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:84px;z-index:8;display:flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:40px;line-height:1;opacity:0;transition:opacity .2s;cursor:pointer;padding:0}
+.bka.l{left:2px}.bka.r{right:2px}
+.bkst:hover .bka{opacity:.8}.bka:hover{opacity:1!important}
+@media(hover:none){.bka{display:none}}
+#bkmn{display:none;position:fixed;top:10px;right:12px;z-index:60;width:40px;height:40px;border-radius:50%;border:0;background:rgba(42,33,24,.8);color:#fff;font-size:20px;cursor:pointer}
+body.bkfull header,body.bkfull .bkm,body.bkfull #bkmeta{display:none}
+body.bkfull main{padding:0}
+body.bkfull #bkmn{display:block}
+body.bkfull .bkc,body.bkfull .bksr,body.bkfull .bkpn{display:none}
+body.bkfull.bkmenu .bkc{display:flex;position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:55;background:rgba(42,33,24,.96);padding:10px 14px 12px;border-radius:0 0 12px 12px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+body.bkfull.bkmenu .bksr{display:block;position:fixed;top:120px;left:50%;transform:translateX(-50%);z-index:55}
+body.bkfull .bkw{gap:0}
 .bkbook{position:relative;display:flex;background:#5a3a22;padding:10px;border-radius:6px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
 .bkp{position:relative;background:#fbf7ec;overflow:hidden;cursor:pointer}
 .bkp>img{width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none}
 .bkp.l::after,.bkp.r::after{content:"";position:absolute;top:0;bottom:0;width:26px;pointer-events:none}
 .bkp.l::after{right:0;background:linear-gradient(to left,rgba(0,0,0,.28),transparent)}
 .bkp.r::after{left:0;background:linear-gradient(to right,rgba(0,0,0,.28),transparent)}
-.bkp.blank{background:#4a3020;cursor:default}
+.bkp .bks{position:absolute;right:10px;bottom:4px;font-size:12px;color:#8a7a68;background:rgba(251,247,236,.9);padding:1px 8px;border-radius:10px;pointer-events:none}.bkp.blank{background:#4a3020;cursor:default}
 .bkt{padding:6% 7%;font-size:var(--fs);line-height:1.8;color:#2b2118;overflow:auto;height:100%;white-space:pre-wrap;word-break:break-all;background:#fbf7ec}
 .bkt .pn{position:absolute;bottom:2%;left:0;right:0;text-align:center;font-size:.8em;color:#8a7a68}
 .flip{position:absolute;top:10px;transform-style:preserve-3d;z-index:5;pointer-events:none}
@@ -69,7 +94,7 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .flip.bw{transform-origin:right center;animation:bw .65s ease-in-out forwards}
 @keyframes fw{to{transform:rotateY(-180deg)}}@keyframes bw{to{transform:rotateY(180deg)}}
 .bkm{font-size:13px;color:#cdbfa8}
-.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}.bkz{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;font-size:13px;border-radius:14px;background:rgba(42,33,24,.85);color:#fff;border:0}.bkbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bkbox img{max-width:97vw;max-height:97vh}.cropd{background-repeat:no-repeat;border:1px solid #e6dccb;margin:8px auto}.prow .cropd{margin:0}.pic img,.pic1,.prow img{display:block;margin:8px auto;max-width:100%;border:1px solid #e6dccb}.pl2{float:left;margin:2px 12px 6px 0;max-width:45%;border:1px solid #e6dccb}.prow{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.prow img{margin:0}.cap{text-align:center;font-weight:600;margin:6px 0}.para{margin:6px 0;text-indent:2em}.bkt .cap,.bkt .para{white-space:normal}
+.bkt .para{text-indent:2em;margin:0 0 .35em}.bkt .ph{text-align:center;font-size:.95em;margin-bottom:.8em}.bkt .pf{margin-top:1.2em}.bkz{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;font-size:13px;border-radius:14px;background:rgba(42,33,24,.85);color:#fff;border:0}.bkbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bkbox img{max-width:97vw;max-height:97vh}.cropd{background-repeat:no-repeat;border:1px solid #e6dccb;margin:8px auto}.prow .cropd{margin:0}.pic img,.pic1,.prow img{display:block;margin:8px auto;max-width:100%;border:1px solid #e6dccb}.pl2{float:left;margin:2px 12px 6px 0;max-width:45%;border:1px solid #e6dccb}.prow{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.prow img{margin:0}.cap{text-align:center;font-weight:600;margin:6px 0}.para{margin:6px 0;text-indent:2em}.bkt .cap,.bkt .para{white-space:normal}
 :root{--rfs:1;--rff:"Noto Serif SC","Songti SC","SimSun",serif;--rlh:1.8;--rbg:#fbf7ec;--rfg:#2b2118}
 .bkt{font-size:calc(var(--fs) * var(--rfs))!important;font-family:var(--rff);line-height:var(--rlh);background:var(--rbg)!important;color:var(--rfg)!important}
 .bkt .pf,.bkt .pn{color:var(--rfg);opacity:.55}
@@ -100,9 +125,9 @@ body.bookmode main{max-width:none;padding:8px}body.bookmode .bar,body.bookmode #
 .hd-nw{left:-7px;top:-7px;cursor:nwse-resize}.hd-n{left:calc(50% - 6px);top:-7px;cursor:ns-resize}.hd-ne{right:-7px;top:-7px;cursor:nesw-resize}
 .hd-e{right:-7px;top:calc(50% - 6px);cursor:ew-resize}.hd-se{right:-7px;bottom:-7px;cursor:nwse-resize}.hd-s{left:calc(50% - 6px);bottom:-7px;cursor:ns-resize}
 .hd-sw{left:-7px;bottom:-7px;cursor:nesw-resize}.hd-w{left:-7px;top:calc(50% - 6px);cursor:ew-resize}
-.ecp{overflow:auto;padding:4px 6px}.crow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:6px 0}
+.ecp{overflow:auto;padding:4px 6px;display:flex;flex-direction:column}.ecp textarea{flex:1;min-height:220px;height:auto}.crow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:6px 0}
 .crow.on{border-color:#06f;background:#f0f6ff}.crow label{font-size:13px;color:#555}.crow input{width:64px;padding:3px 4px;font-size:13px}
-body.embed .edm{background:#fff}body.embed header,body.embed .bkw>*:not(.edm){visibility:hidden}#mbar{float:right;font-size:14px;margin-top:-26px}#mbar a,#mbar button{color:inherit;margin-left:10px;cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit}.fm label{display:block;margin:8px 0 2px;color:#6b5a48;font-size:14px}.fm input[type=text],.fm input[type=email],.fm input[type=password],.fm textarea,.fm select{width:100%;max-width:420px;padding:7px;border:1px solid #d8ccb8;border-radius:6px;font:inherit;box-sizing:border-box}.fm .err{color:#b00;margin-top:8px}.fm .ok{color:#080;margin-top:8px}.mrow{padding:6px 0;border-bottom:1px dashed #e6dccb}.pcand{padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:4px 0;cursor:pointer}.pcand.on{border-color:#8b2e1f;background:#fbf3ee}.pph{max-width:150px;border-radius:8px;border:1px solid #e6dccb;float:right;margin:0 0 8px 12px}.toc{margin-top:8px}.toc .tl{display:flex;align-items:baseline;gap:6px;padding:5px 2px;border-bottom:1px dotted #d8ccb8;color:inherit;text-decoration:none}.toc .tl:hover{background:rgba(139,46,31,.08)}.toc .tt{flex:1}.toc .tp{color:#8a7a68;font-variant-numeric:tabular-nums}.toc .tg{font-weight:bold;margin-top:8px}.fam{margin:1px 0 2px 18px;font-size:14px;color:#6b5a48}.fl{display:inline-block;font-size:12px;color:#fff;background:#8b2e1f;border-radius:3px;padding:0 4px;margin-right:2px}.tree li>.fl:first-child{margin-right:3px}.nm{color:inherit;border-bottom:1px dotted #8b2e1f;cursor:pointer}.nm:hover{background:rgba(139,46,31,.15)}
+body.embed .edm{background:#fff}body.embed header,body.embed .bkw>*:not(.edm){visibility:hidden}#mbar{float:right;font-size:14px;margin-top:-26px}#mbar a,#mbar button{color:inherit;margin-left:10px;cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit}.fm label{display:block;margin:8px 0 2px;color:#6b5a48;font-size:14px}.fm input[type=text],.fm input[type=email],.fm input[type=password],.fm textarea,.fm select{width:100%;max-width:420px;padding:7px;border:1px solid #d8ccb8;border-radius:6px;font:inherit;box-sizing:border-box}.fm .err{color:#b00;margin-top:8px}.fm .ok{color:#080;margin-top:8px}.mrow{padding:6px 0;border-bottom:1px dashed #e6dccb}.pcand{padding:6px;border:1px solid #e6dccb;border-radius:6px;margin:4px 0;cursor:pointer}.pcand.on{border-color:#8b2e1f;background:#fbf3ee}.pph{max-width:150px;border-radius:8px;border:1px solid #e6dccb;float:right;margin:0 0 8px 12px}.toc{margin-top:8px}.toc .tl{display:flex;align-items:baseline;gap:6px;padding:5px 2px;border-bottom:1px dotted #d8ccb8;color:inherit;text-decoration:none}.toc .tl:hover{background:rgba(139,46,31,.08)}.toc .tt{flex:1}.toc .tp{color:#8a7a68;font-variant-numeric:tabular-nums}.toc .tgrp{font-weight:bold;margin-top:12px;border-bottom:1px solid #8b2e1f;color:#8b2e1f}.fam{margin:1px 0 2px 18px;font-size:14px;color:#6b5a48}.fl{display:inline-block;font-size:12px;color:#fff;background:#8b2e1f;border-radius:3px;padding:0 4px;margin-right:2px}.tree li>.fl:first-child{margin-right:3px}.nm{color:inherit;border-bottom:1px dotted #8b2e1f;cursor:pointer}.nm:hover{background:rgba(139,46,31,.15)}
 .bkpn{position:fixed;right:0;top:0;bottom:0;width:min(340px,92vw);background:#fbf7ec;color:#2b2118;box-shadow:-4px 0 16px rgba(0,0,0,.4);z-index:60;overflow:auto;padding:10px;text-align:left}
 .bkpn .pnh{display:flex;align-items:center;margin-bottom:6px}.bkpn .pnh a{cursor:pointer;padding:2px 8px}
 .bkpn input{width:100%;padding:7px;box-sizing:border-box;border:1px solid #d8ccb8;border-radius:6px}
@@ -114,7 +139,7 @@ body.embed .edm{background:#fff}body.embed header,body.embed .bkw>*:not(.edm){vi
 </style>
 </head>
 <body>
-<header><h1 onclick="location.hash=''">黄氏族谱查询</h1><span id="mbar"></span></header>
+<header><h1 onclick="location.hash=''">石庭黄氏族谱</h1><span id="mbar"></span></header>
 <main>
  <div class="bar">
   <input id="q" type="search" placeholder="输入人名、地名等，多个词用空格分开，如：起贤 或 新加坡" autofocus>
@@ -133,6 +158,7 @@ const out=$("#out"),q=$("#q"),bk=$("#bk");
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 async function load(id){if(!data[id])data[id]=await (await fetch("data/"+id+".json")).json();return data[id]}
 async function init(){
+ out.innerHTML='<div class="card" style="text-align:center;padding:30px">正在加载族谱数据…<div class="src" style="margin-top:6px">人物约 3.7 万条，第一次打开稍慢，请稍候</div></div>';
  books=await (await fetch("data/books.json")).json();
  books.forEach(b=>bk.insertAdjacentHTML("beforeend",`<option value="${b.id}">${b.title}</option>`));
  if(books.length<2)bk.style.display="none";
@@ -140,7 +166,7 @@ async function init(){
  try{
   const rows=await (await fetch("/api/people")).json();
   const ch={},dch={};
-  for(const r of rows){const dg=r[8]==="daughter"?1:0;people[r[0]]=[r[1],r[2],r[3],r[4],[],r[14]+(r[13]?"　备注："+r[13]:""),r[17],dg,[],r[19]?String(r[19]).split(",").map(Number):[],r[18]||null,r[8]==="wife"?1:0];if(r[4]){((dg?dch:ch)[r[4]]=(dg?dch:ch)[r[4]]||[]).push([r[16],r[0]])}}
+  for(const r of rows){const dg=r[8]==="daughter"?1:0;people[r[0]]=[r[1],r[2],r[3],r[4],[],r[14]+(r[13]?"　备注："+r[13]:""),r[17],dg,[],r[19]?String(r[19]).split(",").map(Number):[],r[18]||null,r[8]==="wife"?1:0,r[20]||"",r[21]||"",r[5]||"",r[6]||"",r[22]||"",r[23]||"",r[24]||0,r[25]||0,r[28]||"",r[27]||"",r[26]??null,r[29]||"",r[30]||"",r[31]||""];if(r[4]){((dg?dch:ch)[r[4]]=(dg?dch:ch)[r[4]]||[]).push([r[16],r[0]])}}
   for(const f in dch){if(people[f])people[f][8]=dch[f].sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[1])}
   for(const f in ch){if(people[f])people[f][4]=ch[f].sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[1])}
   for(const i in people){const p=people[i];if(p[3]!=null&&!people[p[3]])p[3]=null}
@@ -153,8 +179,8 @@ async function init(){
   for(const b of books)for(const pg of data[b.id])if(ov.edits[pg.p]!==undefined){const e=ov.edits[pg.p];pg.ed=1;if(MK.test(e)||/【图\d+】/.test(e)){pg.raw=e;pg.t=stripMk(e)}else pg.t=e}
   PICOV=ov.pics||{};
   if(ov.reportEmail)REPORT="mailto:"+ov.reportEmail;}catch(e){}
- await loadMember();
- route();
+ try{await loadMember()}catch(e){}
+ try{route()}catch(e){out.innerHTML='<div class="card">页面显示出错：'+esc(String(e&&e.message||e))+'<div class="src" style="margin-top:6px">请按 Ctrl+Shift+R 强制刷新；仍不行请告诉管理员这行错误。</div></div>';console.error(e)}
 }
 function hl(t,terms){let h=esc(t);terms.forEach(w=>{const e=esc(w).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");h=h.replace(new RegExp(e,"g"),m=>"<mark>"+m+"</mark>")});return h}
 let results=[],shown=0;
@@ -178,22 +204,25 @@ function search(){
  more(terms);
 }
 const fname=i=>people[i][0];
+const wname=i=>people[i][0]+(people[i][17]==="妈"?"妈":""); // 妻子的尊称“妈”
+const wkind=i=>/继室|侧室/.test(people[i][21]||"")?`<span class="src">（${people[i][21]}）</span>`:"";
+const plc=p=>[p[23],p[24],p[25]?"居"+p[25]:""].filter(Boolean).join(" · ");
 function peopleBlock(terms){
  const t=terms[0];
  let m=[];
  people.forEach((p,i)=>{if(p[0]===t)m.push([0,i]);else if(p[0].includes(t)||t.includes(p[0])&&p[0].length>1)m.push([1,i])});
- if(terms.length>1)m=m.filter(([_,i])=>terms.slice(1).every(w=>people[i][5].includes(w)||(people[i][3]!=null&&people[people[i][3]][0].includes(w))));
+ if(terms.length>1)m=m.filter(([_,i])=>terms.slice(1).every(w=>people[i][5].includes(w)||plc(people[i]).includes(w)||(people[i][3]!=null&&people[people[i][3]][0].includes(w))));
  if(!m.length)return"";
  m.sort((a,b)=>a[0]-b[0]||((people[a[1]][11]?1:0)-(people[b[1]][11]?1:0))||((people[a[1]][6]?1:0)-(people[b[1]][6]?1:0))||people[a[1]][2]-people[b[1]][2]);
  const rows=m.slice(0,30).map(([_,i])=>{const p=people[i];
-  return `<div class="res" onclick="location.hash='#/n/${i}'"><b>${esc(p[0])}</b>${p[6]?' <span class="src">【黄姓总谱】</span>':''}${p[7]?' <span class="src">（女）</span>':''}${p[11]?' <span class="src">（配偶）</span>':''} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+esc(fname(p[3])):"父：未识别"} · 子女 ${p[4].length} 人<div>${esc(p[5].slice(0,90))}</div><div class="src">第 ${p[2]} 页 · 点击查看谱系</div></div>`}).join("");
- return `<div class="tip"><b>人物</b>（共 ${m.length} 位，点击查看谱系）</div>`+rows+(m.length>30?`<div class="tip">仅显示前 30 位，可加入父亲名或其他词缩小范围，如“${esc(t)} 起贤”</div>`:"");
+  return `<div class="res" onclick="location.hash='#/n/${i}'"><b>${esc(p[0])}</b>${p[6]?' <span class="src">【黄姓总谱】</span>':''}${p[7]?' <span class="src">（女）</span>':''}${p[11]?' <span class="src">（配偶）</span>':''} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+esc(fname(p[3])):"父：未识别"} · 子女 ${p[4].length} 人<div>${esc(p[5].slice(0,90))}</div><div class="src">${plc(p)?esc(plc(p))+" · ":""}第 ${p[2]} 页 · 点击查看谱系</div></div>`}).join("");
+ return `<div class="tip"><b>人物</b>（共 ${m.length} 位，点击查看谱系）</div>`+rows+(m.length>30?`<div class="tip">仅显示前 30 位，可加入父亲名或其他词缩小范围，如“${esc(t)} 起贤”或“${esc(t)} 吾春洋”</div>`:"");
 }
 function anc(i){const a=[];let c=people[i][3],n=0;while(c!=null&&n++<80){a.unshift(c);c=people[c][3]}return a}
 function dcount(i){let n=0;const st=[...people[i][4]];while(st.length){const c=st.pop();n++;st.push(...people[c][4])}return n}
 function wifeInline(i){ // 妻子与丈夫同一行、同一代
  const w=people[i][9]||[];if(!w.length)return "";
- return `　<span class="fl">妻</span> ${w.map(x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`).join("、")}`;
+ return `　<span class="fl">妻</span> ${w.map(x=>`<a class="pl" href="#/n/${x}">${esc(wname(x))}</a>${wkind(x)}`).join("、")}`;
 }
 function famLine(i){ // 女儿（比父亲低一代，和儿子同缩进）
  const dt=people[i][8]||[];if(!dt.length)return "";
@@ -207,16 +236,21 @@ function tree(i,d){
  if(d>=3)return `<li>${lk2}${fl} <span class="src">（后代 ${dcount(i)} 人，点名字继续）</span></li>`;
  return `<li>${lk2}${fl}<ul>${p[4].map(c=>tree(c,d+1)).join("")}</ul></li>`;
 }
+let BKORD=null,BKPOS=null;
+function bookNeighbors(i){ // 按书中出现顺序（页码、记录顺序）的上一位 / 下一位；不含女儿、妻子的自动整理条目
+ if(!BKORD){BKORD=Object.keys(people).map(Number).filter(k=>{const q=people[k];return q&&!q[7]&&!q[11]}).sort((a,b)=>(people[a][2]-people[b][2])||(a-b));BKPOS=new Map(BKORD.map((k,j)=>[k,j]))}
+ const j=BKPOS.get(i);if(j===undefined)return [null,null];return [BKORD[j-1]??null,BKORD[j+1]??null]}
 function person(i){
  const p=people[i];if(!p)return home();
+ const [pv,nx]=bookNeighbors(i);
  const A=anc(i);
  const sib=p[3]!=null?people[p[3]][4].concat(people[p[3]][8]||[]).filter(x=>x!==i):[];
  const pl=x=>`<a class="pl" href="#/n/${x}">${esc(people[x][0])}</a>`;
- out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>${esc(p[0])}</b><span class="src">${p[6]?'黄姓总谱 · ':''}第 ${p[1]||"?"} 代 · 书中第 ${p[2]} 页</span>
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><button ${pv?`onclick="location.hash='#/n/${pv}'" title="书中上一位：${esc(people[pv][0])}（第${people[pv][2]}页）"`:"disabled"}>‹ 上一位${pv?"："+esc(people[pv][0]):""}</button><button ${nx?`onclick="location.hash='#/n/${nx}'" title="书中下一位：${esc(people[nx][0])}（第${people[nx][2]}页）"`:"disabled"}>下一位${nx?"："+esc(people[nx][0]):""} ›</button><b>${esc(p[0])}</b><span class="src">${p[6]?'黄姓总谱 · ':''}第 ${p[1]||"?"} 代${zpTxt(p)?" · "+zpTxt(p):""} · 书中第 ${p[2]} 页${plc(p)?" · "+esc(plc(p)):""}</span>
   <button onclick="location.hash='#/rel/${i}'">算关系</button><button onclick="location.hash='#/c/${i}'">世系图</button><button onclick="location.hash='#/t/${i}'">族谱树</button><button onclick="location.hash='#/b/book/${p[2]}'">查看原书这一页</button></div>
-  <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}</div>
+  <div class="card"><div class="lbl">书中记载</div>${esc(p[5])}${(()=>{const L=[];if(p[13])L.push("辈字："+esc(p[13]));if(p[16])L.push("讳："+esc(p[16]));if(p[14])L.push("字："+esc(p[14]));if(p[15])L.push("号："+esc(p[15]));if(p[12])L.push("排行：行"+esc(p[12]));if(p[17])L.push("尊称："+esc(p[17]));if(p[20])L.push("功名："+esc(p[20]));if(p[18])L.push("无后");if(p[19])L.push("早逝");if(p[22]!=null&&people[p[22]])L.push("亲生父亲："+esc(people[p[22]][0]));return L.length?`<div class="src" style="margin-top:4px">${L.join("　")}</div>`:""})()}</div>
   ${extraBlock(i)}
-  ${p[9].length||p[10]?`<div class="card"><div class="lbl">${p[9].length?"配偶":"母亲"}</div>${p[9].map(x=>pl(x)).join("、")}${p[10]&&people[p[10]]?`${p[9].length?"　":""}<span class="src">母亲：</span>${pl(p[10])}`:""}</div>`:""}
+  ${p[9].length||p[10]?`<div class="card"><div class="lbl">${p[9].length?"配偶":"母亲"}</div>${p[9].map(x=>p[11]?pl(x):`<a class="pl" href="#/n/${x}">${esc(wname(x))}</a>${wkind(x)}`).join("、")}${p[10]&&people[p[10]]?`${p[9].length?"　":""}<span class="src">母亲：</span>${pl(p[10])}`:""}</div>`:""}
   ${(()=>{if(!p[11])return"";const wk=[...new Set(p[9].flatMap(h=>people[h]?people[h][4].concat(people[h][8]||[]).filter(k=>!people[k][10]||people[k][10]===i):[]))];return wk.length?`<div class="card"><div class="lbl">子女（${wk.length}，与丈夫共同）</div>${wk.map(pl).join("、")}</div>`:""})()}
   <div class="card"><div class="lbl">祖先（从上到下）</div>${A.length?A.map(x=>`${pl(x)}<span class="src">（${people[x][1]||"?"}代）</span>`).join(" → ")+" → <b>"+esc(p[0])+"</b>":"（未能自动识别父系，可看上面的书中记载或原书页）"}</div>
   <div class="card"><div class="lbl">${p[8]&&p[8].length?"儿子":"子女"}（${p[4].length}）</div>${p[4].length?p[4].map(pl).join("、"):"无记录，或下一代未能识别"}</div>
@@ -271,7 +305,8 @@ function chartPage(i){
  (function lay(n){if(!n.kids.length){n.x=leaf*UW+UW/2;leaf++;return}n.kids.forEach(lay);n.x=(n.kids[0].x+n.kids[n.kids.length-1].x)/2})(root);
  const W=Math.max(leaf*UW+40,300);
  const rowH=[];
- nodes.forEach(n=>{const h=[...people[n.id][0]].length*17+16+(n.hid?16:0);rowH[n.d]=Math.max(rowH[n.d]||0,h)});
+ const LB=i=>people[i][0]+(people[i][17]||"");
+ nodes.forEach(n=>{const h=[...LB(n.id)].length*17+16+(n.hid?16:0);rowH[n.d]=Math.max(rowH[n.d]||0,h)});
  const GAP=34,LM=44;const rowY=[];let y=40;
  rowH.forEach((h,k)=>{rowY[k]=y;y+=h+GAP});
  const H=y;
@@ -282,7 +317,7 @@ function chartPage(i){
    svg+=`<path d="M${x1} ${y1}V${ym}H${x2}V${y2}" fill="none" stroke="#b89a6a" stroke-width="1.2"/>`});
  });
  nodes.forEach(n=>{
-  const q=people[n.id],nm=[...q[0]],h=nm.length*17+16,x=LM+n.x-14,yy=rowY[n.d];
+  const q=people[n.id],nm=[...LB(n.id)],h=nm.length*17+16,x=LM+n.x-14,yy=rowY[n.d];
   const sel=n.id===i;
   svg+=`<g class="cn" data-id="${n.id}" style="cursor:pointer"><rect x="${x}" y="${yy}" width="28" height="${h}" rx="4" fill="${sel?"#8b2e1f":"#fffaf0"}" stroke="#8b2e1f"/>`+
    nm.map((c,k)=>`<text x="${x+14}" y="${yy+19+k*17}" font-size="15" text-anchor="middle" fill="${sel?"#fff":"#2b2118"}">${esc(c)}</text>`).join("")+
@@ -363,7 +398,7 @@ function relPage(a0,b0){
  <p><button class="pri" id="rgo">计算关系</button></p><div id="rres"></div></div>
  <div class="tip"><b>五服</b>：从共同祖先往下数，同一个高祖（4 代）以内的族人为五服内，依次是斩衰、齐衰、大功、小功、缌麻；超过 4 代为“出五服”，虽同宗但无丧服。<br>关系根据后台里的父子关系推算，没接上父亲的人查不到共同祖先；同名的人请看下拉里的代数、父亲和页码来区分。</div>`;
  const sel={a:a0??null,b:b0??null};
- const label=i=>{const p=people[i];return `${p[0]} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+people[p[3]][0]:"父：无"} · ${p[2]}页${p[6]?" · 总谱":""}`};
+ const label=i=>{const p=people[i];return `${p[0]} · 第${p[1]||"?"}代 · ${p[3]!=null?"父："+people[p[3]][0]:"父：无"} · ${p[2]}页${plc(p)?" · "+plc(p):""}${p[6]?" · 总谱":""}`};
  const bind=(k,inp,selEl)=>{
   const upd=()=>{const t=inp.value.trim();if(!t){selEl.style.display="none";return}
    const m=[];for(const k in people){const p=people[k];if(p[0]===t||(t.length>1&&p[0].includes(t)))m.push(+k)}
@@ -438,57 +473,37 @@ async function checkAdmin(){
  return ISADMIN;
 }
 function editPage(n,after,startMode){
- const bk=data.book;if(!bk)return;
- let cur=n,mode=startMode==="crop"?"crop":"txt",boxes=null,sel=0;
+ if(!data.book){load("book").then(()=>editPage(n,after,startMode)).catch(()=>alert("读取全书文字失败"));return}
+ const bk=data.book;
+ let cur=n,boxes=null,sel=0,curTxt=null,txtDirty=false,boxDirty=false;
  const m=document.createElement("div");m.className="edm";
  const api=(path,body)=>fetch("/api/admin/"+path,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"zupu"},body:JSON.stringify(body)}).then(x=>x.json()).catch(()=>({ok:false,error:"网络错误"}));
  const imgUrl=c=>`/api/admin/hd/${c}`,imgFb=c=>`img/book/${String(c).padStart(4,"0")}.jpg`;
- const hdr=(pg)=>`<div class="ehd"><b>第 ${cur} 页</b>
+ const hdr=()=>`<div class="ehd"><b>第 ${cur} 页</b>
    <button data-d="-1">‹</button><button data-d="1">›</button>
-   <button class="tab ${mode==="txt"?"on":""}" data-m="txt">文字</button><button class="tab ${mode==="crop"?"on":""}" data-m="crop">照片裁切</button>
+   <span class="mut2">左边拖动红框调整照片，右边直接改文字，一次保存</span>
    <span style="flex:1"></span><a href="/admin#page=${cur}" target="_blank" style="font-size:13px">后台详细编辑 ↗</a>
-   ${mode==="txt"?'<button id="edrv">还原为 OCR 原文</button><button id="edsv" class="pri">保存</button>':'<button id="cadd">+ 新增区域</button><button id="crot">↻ 旋转选中</button><button id="cdel">删除选中</button><button id="crv">恢复自动识别</button><button id="csv" class="pri">保存裁切</button>'}
+   <button id="cadd">+ 照片区域</button><button id="crot">↻ 旋转选中</button><button id="cdel">删除选中</button><button id="crv">恢复自动识别照片</button><button id="edrv">还原文字</button><button id="edsv" class="pri">保存全部</button>
    <button id="edcl">关闭</button></div>`;
  const bind=()=>{
-  m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cur=Math.max(1,Math.min(777,cur+ +b.dataset.d));boxes=null;sel=0;draw()});
-  m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+  m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if((txtDirty||boxDirty)&&!confirm("本页有未保存的修改，确定翻页？"))return;cur=Math.max(1,Math.min(777,cur+ +b.dataset.d));boxes=null;sel=0;curTxt=null;txtDirty=boxDirty=false;draw()});
   m.querySelector("#edcl").onclick=()=>{m.remove();if(after)after();if(window.parent!==window)window.parent.postMessage({zupu:"edit-close"},location.origin)};
  };
- const drawTxt=()=>{
-  const pg=bk[cur-1];
-  m.innerHTML=`<div class="edb">${hdr(pg)}
-   <div class="mut2">${pg.ed?"本页有人工修改":"OCR 原文"}${PICS[cur]||PICOV[cur]?"　· 本页有照片，用【图1】【图2】标记位置：保留、移动标记行就保留照片，删掉则隐藏":""}</div>
-   <div class="ebd"><div class="esc"><img src="${imgUrl(cur)}" onerror="this.onerror=null;this.src='${imgFb(cur)}'"></div>
-   <textarea id="edtx" spellcheck="false">${esc((PICS[cur]||PICOV[cur])?(pg.ed&&pg.raw?pg.raw:(pg.ed?pg.t:picLines(cur))):pg.t)}</textarea></div></div>`;
-  bind();
-  m.querySelector("#edsv").onclick=async()=>{
-   const t=m.querySelector("#edtx").value;
-   const r=await api("page/"+cur,{text:t});
-   if(!r.ok){alert("保存失败："+(r.error||"未知错误"));return}
-   if(/【图\d+】/.test(t)){pg.raw=t;pg.t=stripMk(t)}else{pg.raw=undefined;pg.t=t}pg.ed=1;if(after)after();drawTxt();
-   const b=m.querySelector("#edsv");b.textContent="已保存 ✓";setTimeout(()=>{const x=m.querySelector("#edsv");if(x)x.textContent="保存"},1500);
-  };
-  m.querySelector("#edrv").onclick=async()=>{
-   if(!confirm("还原为 OCR 原文？你对这一页文字的修改会丢失。"))return;
-   const r=await api("page/"+cur,{revert:true});
-   if(!r.ok){alert("还原失败");return}
-   try{const fresh=await (await fetch("data/book.json?v="+Date.now())).json();pg.t=fresh[cur-1].t}catch(e){}
-   pg.ed=0;pg.raw=undefined;if(after)after();drawTxt();
-  };
- };
  const drawCrop=()=>{
+  const pg=bk[cur-1];
+  if(curTxt==null)curTxt=(PICS[cur]||PICOV[cur])?(pg.ed&&pg.raw?pg.raw:(pg.ed?pg.t:picLines(cur))):pg.t;
   if(!boxes)boxes=(PICOV[cur]||picImgs(cur)).map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,r:b.r||0}));
   if(sel>=boxes.length)sel=Math.max(0,boxes.length-1);
   const pc=v=>(v*100).toFixed(2)+"%";
   m.innerHTML=`<div class="edb">${hdr()}
-   <div class="mut2">${PICOV[cur]?"本页使用手动设置的照片区域":"本页是自动识别的照片区域"} · 拖动红框移动，拖动边上的白点改大小；也可以在右边直接输入百分比。点“保存裁切”后前台约 30 秒更新。</div>
+   <div class="mut2">${pg.ed?"文字：本页有人工修改":"文字：OCR 原文"} · ${PICOV[cur]?"照片：手动区域":"照片：自动识别区域"}${PICS[cur]||PICOV[cur]?" · 文字里的【图1】【图2】标记照片位置，移动标记行即可移动照片，删掉则隐藏":""}</div>
    <div class="ebd"><div class="esc"><div class="cvw" id="cvw"><img id="cim" src="${imgUrl(cur)}" onerror="this.onerror=null;this.src='${imgFb(cur)}'" draggable="false">
     ${boxes.map((b,i)=>`<div class="bx ${i===sel?"on":""}" data-i="${i}" style="left:${pc(b.x)};top:${pc(b.y)};width:${pc(b.w)};height:${pc(b.h)}"><span class="bn">${i+1}${b.r?" ↻"+b.r:""}</span>${["nw","n","ne","e","se","s","sw","w"].map(h=>`<i class="hd hd-${h}" data-h="${h}"></i>`).join("")}</div>`).join("")}</div></div>
-   <div class="ecp"><b>照片区域（共 ${boxes.length} 个）</b>
+   <div class="ecp"><textarea id="edtx" spellcheck="false">${esc(curTxt)}</textarea><b style="margin-top:6px">照片区域（共 ${boxes.length} 个）</b>
     ${boxes.map((b,i)=>`<div class="crow ${i===sel?"on":""}" data-r="${i}"><b>${i+1}</b>${["x","y","w","h"].map(k=>`<label>${{x:"左",y:"上",w:"宽",h:"高"}[k]}<input type="number" step="0.5" min="0" max="100" data-k="${k}" value="${(b[k]*100).toFixed(1)}">%</label>`).join("")}</div>`).join("")||'<div class="mut2">没有照片区域。点上方“+ 新增区域”添加。</div>'}
-    <div class="mut2" style="margin-top:8px">选中区域的预览（旋转后的效果）：</div><div id="cprev" style="max-width:260px"></div>
-    <div class="mut2" style="margin-top:8px">左、上是区域左上角离页面左边、上边的距离；宽、高是区域大小，都是占整页的百分比。保存后，这一页文字里的【图N】标记按从上到下的顺序对应这些区域。</div></div></div></div>`;
+    <div id="cprev" style="max-width:120px;margin-top:4px"></div></div></div></div>`;
   bind();
+  m.querySelector("#edtx").oninput=e=>{curTxt=e.target.value;txtDirty=true};
   const cvw=m.querySelector("#cvw");
   const upd=(i)=>{const el=cvw.querySelector(`.bx[data-i="${i}"]`),b=boxes[i];if(!el)return;
    el.style.left=pc(b.x);el.style.top=pc(b.y);el.style.width=pc(b.w);el.style.height=pc(b.h);
@@ -510,7 +525,7 @@ function editPage(n,after,startMode){
      if(h.includes("n"))y0=Math.min(y1-MN,Math.max(0,y0+dy));
      if(h.includes("s"))y1=Math.max(y0+MN,Math.min(1,y1+dy));
      b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0}
-    upd(i);prev()};
+    boxDirty=true;upd(i);prev()};
    const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up)};
    document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
   });
@@ -520,25 +535,35 @@ function editPage(n,after,startMode){
     const b=boxes[i],k=inp.dataset.k;let v=Math.max(0,Math.min(100,+inp.value||0))/100;
     if(k==="x")b.x=Math.min(v,1-0.02);if(k==="y")b.y=Math.min(v,1-0.02);
     if(k==="w")b.w=Math.max(0.02,v);if(k==="h")b.h=Math.max(0.02,v);
-    b.w=Math.min(b.w,1-b.x);b.h=Math.min(b.h,1-b.y);upd(i);pick(i)});
+    b.w=Math.min(b.w,1-b.x);b.h=Math.min(b.h,1-b.y);boxDirty=true;upd(i);pick(i)});
   });
-  m.querySelector("#crot").onclick=()=>{if(!boxes[sel])return;boxes[sel].r=((boxes[sel].r||0)+90)%360;drawCrop()};
-  m.querySelector("#cadd").onclick=()=>{boxes.push({x:0.2,y:0.2,w:0.6,h:0.3});sel=boxes.length-1;drawCrop()};
-  m.querySelector("#cdel").onclick=()=>{if(!boxes.length)return;boxes.splice(sel,1);sel=0;drawCrop()};
-  m.querySelector("#csv").onclick=async()=>{
-   const r=await api("pics/"+cur,{boxes});
-   if(!r.ok){alert("保存失败："+(r.error||"未知错误"));return}
-   PICOV[cur]=boxes.map(b=>({...b}));if(after)after();drawCrop();
-   const b=m.querySelector("#csv");b.textContent="已保存 ✓";setTimeout(()=>{const x=m.querySelector("#csv");if(x)x.textContent="保存裁切"},1500);
+  m.querySelector("#crot").onclick=()=>{if(!boxes[sel])return;boxes[sel].r=((boxes[sel].r||0)+90)%360;boxDirty=true;drawCrop()};
+  m.querySelector("#cadd").onclick=()=>{boxes.push({x:0.2,y:0.2,w:0.6,h:0.3});sel=boxes.length-1;boxDirty=true;drawCrop()};
+  m.querySelector("#cdel").onclick=()=>{if(!boxes.length)return;boxes.splice(sel,1);sel=0;boxDirty=true;drawCrop()};
+  m.querySelector("#edsv").onclick=async()=>{
+   const t=m.querySelector("#edtx").value;
+   if(boxDirty||PICOV[cur]){const r=await api("pics/"+cur,{boxes});if(!r.ok){alert("照片保存失败："+(r.error||"未知错误"));return}PICOV[cur]=boxes.map(b=>({...b}))}
+   const r=await api("page/"+cur,{text:t});
+   if(!r.ok){alert("文字保存失败："+(r.error||"未知错误"));return}
+   if(/【图\d+】/.test(t)){pg.raw=t;pg.t=stripMk(t)}else{pg.raw=undefined;pg.t=t}pg.ed=1;
+   txtDirty=boxDirty=false;curTxt=t;if(after)after();drawCrop();
+   const bb=m.querySelector("#edsv");bb.textContent="已保存 ✓";setTimeout(()=>{const x=m.querySelector("#edsv");if(x)x.textContent="保存全部"},1500);
+  };
+  m.querySelector("#edrv").onclick=async()=>{
+   if(!confirm("还原为 OCR 原文？你对这一页文字的修改会丢失。"))return;
+   const r=await api("page/"+cur,{revert:true});
+   if(!r.ok){alert("还原失败");return}
+   try{const fresh=await (await fetch("data/book.json?v="+Date.now())).json();pg.t=fresh[cur-1].t}catch(e){}
+   pg.ed=0;pg.raw=undefined;curTxt=null;txtDirty=false;if(after)after();drawCrop();
   };
   m.querySelector("#crv").onclick=async()=>{
    if(!confirm("恢复为自动识别的照片区域？你手动设置的区域会丢失。"))return;
    const r=await api("pics/"+cur,{revert:true});
    if(!r.ok){alert("还原失败");return}
-   delete PICOV[cur];boxes=null;if(after)after();drawCrop();
+   delete PICOV[cur];boxes=null;boxDirty=false;if(after)after();drawCrop();
   };
  };
- const draw=()=>mode==="crop"?drawCrop():drawTxt();
+ const draw=drawCrop;
  draw();document.body.appendChild(m);
 }
 // ---------- 电子书：双页翻阅 ----------
@@ -546,9 +571,9 @@ let TOC=[],CHAP=[[1,"封面"],[2,"编委与目录"],[34,"目录"]];
 function tocInit(){CHAP=[[1,"封面"],[2,"编委与目录"],[34,"目录"],...TOC.map(e=>[e.p,e.t.replace(/：.*?(?=分房|各房)/,"：").slice(0,22)])]}
 const LAND=new Set([83,88,91]); // 横版（地图等）页，原图是横向的
 const BKA={get a(){return localStorage.getItem("bk_anim")||"flip"},get sp(){return +localStorage.getItem("bk_speed")||650}};
-const BK={n:1,mode:"img",busy:false,single:false};
+const BK={n:1,mode:localStorage.getItem("bk_mode")==="txt"?"txt":"img",busy:false,single:false};
 function bkSize(){
- const W=innerWidth,Hh=innerHeight-150;BK.single=W<760;
+ const W=innerWidth,Hh=innerHeight-(document.body.classList.contains('bkfull')?36:190);BK.single=W<760;
  const ratio=1285/910;
  let ph=Math.min(Hh,(BK.single?W-30:(W-60)/2)*ratio);
  return {pw:Math.floor(ph/ratio),ph:Math.floor(ph)};
@@ -562,7 +587,7 @@ function bkPageHTML(n,sz,cls){
  if(!n)return `<div class="bkp blank ${cls}" style="width:${sz.pw}px;height:${sz.ph}px"></div>`;
  const pad=String(n).padStart(4,"0");
  const land=LAND.has(n);
- const body=BK.mode==="img"?`<img src="img/book/${pad}.jpg" alt="第${n}页" draggable="false" ${land?'style="object-fit:contain;background:#fbf7ec"':""}>${land?`<button class="bkz" data-z="${n}">🔍 横版页，点此放大</button>`:""}`:`<div class="bkt" style="--fs:${Math.max(11,Math.round(sz.pw/25))}px">${(()=>{const t=data.book&&data.book[n-1]?data.book[n-1].t:"";return (t||PICS[n]||PICOV[n])?bodyHTML(t,[],n):"<span style='color:#8a7a68'>（本页无文字，可能是图片页）</span>"})()}</div>`;
+ const body=BK.mode==="img"?`<img src="img/book/${pad}.jpg" alt="第${n}页" draggable="false" ${land?'style="object-fit:contain;background:#fbf7ec"':""}>${land?`<button class="bkz" data-z="${n}">🔍 横版页，点此放大</button>`:""}`:`<div class="bkt" style="--fs:${Math.max(11,Math.round(sz.pw/25))}px">${(()=>{const t=data.book&&data.book[n-1]?reflow(data.book[n-1].t):"";return (t||PICS[n]||PICOV[n])?bodyHTML(t,[],n):"<span style='color:#8a7a68'>（本页无文字，可能是图片页）</span>"})()}</div>`;
  return `<div class="bkp ${cls}" data-n="${n}" style="width:${sz.pw}px;height:${sz.ph}px">${body}</div>`;
 }
 function bkRender(n,keepFlip){
@@ -576,6 +601,29 @@ function bkRender(n,keepFlip){
  [BK.n-2,BK.n+2,BK.n+3].forEach(x=>{if(x>=1&&x<=777&&BK.mode==="img"){const i=new Image();i.src=`img/book/${String(x).padStart(4,"0")}.jpg`}});
  history.replaceState(null,"","#/book/"+BK.n);
  if(BK.pn&&BK.pn.open&&BK.pn.id==null&&!BK.pn.q)bkPanel();
+ bkSlice();
+}
+const BK_SLICE=false; // 分屏翻页方案：关闭，恢复为页内滚动条
+function bkSlice(){ // 字多的电子文字页：按屏分段，翻页键先翻页内下一屏，不出滚动条
+ BK.sub=0;BK.subMax=1;
+ if(!BK_SLICE)return;
+ document.querySelectorAll('#bkbook .bkp .bks').forEach(x=>x.remove());
+ if(BK.mode!=="txt")return;
+ const E=[...document.querySelectorAll('#bkbook .bkt')];
+ E.forEach(e=>{const cs=getComputedStyle(e),lh=parseFloat(cs.lineHeight)||e.clientHeight/20,pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom);
+  const step=Math.max(lh,Math.floor((e.clientHeight-pt-pb)/lh)*lh);
+  e.style.overflow="hidden";e._step=step;
+  e._k=e.scrollHeight>e.clientHeight+1?Math.max(2,Math.ceil((e.scrollHeight-pt-pb)/step)):1});
+ BK.subMax=Math.max(1,...E.map(e=>e._k));
+ if(BK.subLast){BK.sub=BK.subMax-1;BK.subLast=false}
+ bkSub();
+}
+function bkSub(){
+ document.querySelectorAll('#bkbook .bkp').forEach(p=>{const e=p.querySelector('.bkt');if(!e)return;
+  e.scrollTop=BK.sub*e._step;
+  let b=p.querySelector('.bks');if(!b){b=document.createElement('div');b.className='bks';p.appendChild(b)}
+  b.textContent=e._k>1?(BK.sub<e._k-1?`▾ 续下屏 ${Math.min(BK.sub+1,e._k)}/${e._k}`:`${e._k}/${e._k}`):"";
+  b.style.display=e._k>1?"":"none"})
 }
 function bkGo(target,dir){
  if(BK.busy)return;
@@ -617,7 +665,9 @@ function bkGo(target,dir){
  setTimeout(()=>{fl.remove();BK.busy=false;bkRender(target)},BKA.sp+30);
  setTimeout(()=>{if(BK.busy||document.querySelector('.flip')){document.querySelectorAll('.flip').forEach(x=>x.remove());BK.busy=false;bkRender(target)}},BKA.sp+900);
 }
-function bkStep(d){const single=BK.single;const [L,R]=bkPair(BK.n);let t;
+function bkStep(d){const single=BK.single;
+ if(BK.mode==='txt'&&!BK.busy&&BK.subMax>1){if(d>0&&BK.sub<BK.subMax-1){BK.sub++;bkSub();return}if(d<0&&BK.sub>0){BK.sub--;bkSub();return}}
+ if(d<0&&BK.mode==='txt')BK.subLast=true;const [L,R]=bkPair(BK.n);let t;
  if(single)t=BK.n+d;else if(d>0)t=(R||BK.n)+1;else t=(L||1)-1;
  if(!single&&d<0&&BK.n<=1)return;
  bkGo(t,d)}
@@ -651,6 +701,8 @@ function pnSearch(q){
  L.sort((a,b)=>((people[a][11]?1:0)-(people[b][11]?1:0))||((people[a][7]?1:0)-(people[b][7]?1:0))||((people[a][6]?1:0)-(people[b][6]?1:0))||(people[a][0]===q?0:1)-(people[b][0]===q?0:1)||people[a][0].length-people[b][0].length||people[a][1]-people[b][1]);
  return L;
 }
+const ZP_OFF=117; // 仅供参考：黄氏总世系世次 ≈ 石庭代数 + 117（据前文第53、84页推算；以石庭族谱正文为准）
+const zpTxt=p=>(!p[6]&&p[1])?`参考：黄氏总世系约第 ${p[1]+ZP_OFF} 世`:"";
 function bkPanel(){
  const el=$("#bkpn");if(!el)return;
  const st=BK.pn||(BK.pn={open:false,id:null,q:""});
@@ -661,14 +713,14 @@ function bkPanel(){
   <input id="bkpq" type="search" placeholder="输入人名搜索（如：丽红）" value="${esc(st.q)}">`;
  if(st.q.trim()){
   const L2=pnSearch(st.q.trim());
-  h+=`<div class="pns">找到 ${L2.length>400?"400+":L2.length} 位${L2.length>40?"，显示前 40 位":""}</div>`+L2.slice(0,40).map(id=>{const p=people[id],f=p[3]!=null?people[p[3]]:null;return `<div class="pnr" data-open="${id}"><b>${esc(p[0])}</b>${p[7]?"（女）":p[11]?"（配偶）":""} <span class="src">第${p[1]||"?"}代·书${p[2]}页${f?"·父："+esc(f[0]):""}</span></div>`}).join("");
+  h+=`<div class="pns">找到 ${L2.length>400?"400+":L2.length} 位${L2.length>40?"，显示前 40 位":""}</div>`+L2.slice(0,40).map(id=>{const p=people[id],f=p[3]!=null?people[p[3]]:null;return `<div class="pnr" data-open="${id}"><b>${esc(p[0])}</b>${p[7]?"（女）":p[11]?"（配偶）":""} <span class="src">第${p[1]||"?"}代·书${p[2]}页${f?"·父："+esc(f[0]):""}${plc(p)?"·"+esc(plc(p)):""}</span></div>`}).join("");
  }else if(st.id!=null&&people[st.id]){
   const id=st.id,p=people[id],f=p[3]!=null?people[p[3]]:null;
   const chips=a=>a&&a.length?a.map(x=>pnChip(x)).join("、"):"";
   const sec=(t,a)=>a&&a.length?`<div class="pnl"><span class="fl">${t}</span> ${chips(a)}</div>`:"";
   const wk=p[11]?[...new Set(p[9].flatMap(hh=>people[hh]?people[hh][4].concat(people[hh][8]||[]).filter(k=>!people[k][10]||people[k][10]===id):[]))]:[];
   h+=`<div class="pnc"><div class="pnn">${esc(p[0])}${p[7]?" <span class='src'>（女）</span>":p[11]?" <span class='src'>（配偶）</span>":""}</div>
-   <div class="src">${p[6]?"黄姓总谱 · ":""}第 ${p[1]||"?"} 代 · 书第 ${p[2]} 页</div>
+   <div class="src">${p[6]?"黄姓总谱 · ":""}第 ${p[1]||"?"} 代${zpTxt(p)?" · "+zpTxt(p):""} · 书第 ${p[2]} 页${plc(p)?" · "+esc(plc(p)):""}</div>
    <div class="pnt">${esc(p[5].slice(0,200))}${p[5].length>200?"…":""}</div>
    ${p[3]!=null?`<div class="pnl"><span class="fl">父</span> ${pnChip(p[3])}</div>`:""}
    ${p[10]&&people[p[10]]?`<div class="pnl"><span class="fl">母</span> ${pnChip(p[10])}</div>`:""}
@@ -706,40 +758,67 @@ function bkPanelBind(){
 }
 function bookPage(n0){
  document.body.classList.add("bookmode");
+ const EM0=location.hash.match(/edit=(\w+)/);
  const last=+localStorage.getItem("bk_last")||1;
  const start=n0||1;
  out.innerHTML=`<div class="bkw"><div class="bkc">
-  <button id="bkpv">‹ 上一页</button><button id="bknx">下一页 ›</button>
-  <input type="range" id="bkrg" min="1" max="777" value="${start}">
-  <input type="number" id="bkno" min="1" max="777" value="${start}"><button id="bkgo">跳转</button>
-  <select id="bkch">${CHAP.map(c=>`<option value="${c[0]}">${c[1]}（${c[0]}）</option>`).join("")}</select>
-  <span class="bkm">翻页效果</span><select id="bkan">${[["flip","仿真翻页"],["slide","左右滑动"],["fade","淡入淡出"],["none","无动画"]].map(o=>`<option value="${o[0]}" ${BKA.a===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
-  <select id="bksp">${[[350,"快"],[650,"中"],[1100,"慢"],[1700,"很慢"]].map(o=>`<option value="${o[0]}" ${BKA.sp===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
-  <span class="rset"><button id="bkaa">Aa 阅读设置</button></span>
-  <button id="bked" style="display:none">✎ 编辑本页</button>
-  <button id="bkpp">👤 查人物 / 本页人物</button>
-  <button id="bkmd">${BK.mode==="img"?"切换为电子文字":"切换为原书扫描"}</button>
-  ${last>1&&!n0?`<button id="bkrs">继续阅读：第 ${last} 页</button>`:""}
-  <button id="bkfs">全屏</button><button onclick="location.hash=''">退出</button></div>
+  <div class="bkr">
+   <div class="bkg"><button id="bkpv">‹ 上一页</button><button id="bknx">下一页 ›</button></div>
+   <input type="range" id="bkrg" min="1" max="777" value="${start}">
+   <div class="bkg"><input type="number" id="bkno" min="1" max="777" value="${start}"><button id="bkgo">跳转</button></div>
+   <select id="bkch">${CHAP.map(c=>`<option value="${c[0]}">${c[1]}（${c[0]}）</option>`).join("")}</select>
+   <div class="bksb"><input id="bkq" type="search" placeholder="🔍 搜全书：人名 / 原文"><button id="bkqg">搜索</button></div>
+  </div>
+  <div class="bkr">
+   <div class="bkg"><button id="bkpp">👤 查人物 / 本页人物</button><button id="bkmd">${BK.mode==="img"?"切换为电子文字":"切换为原书扫描"}</button><button id="bked" style="display:none">✎ 编辑本页</button>${last>1&&!n0?`<button id="bkrs">继续阅读：第 ${last} 页</button>`:""}</div>
+   <span class="sp"></span>
+   <div class="bkg"><span class="bkm">翻页</span><select id="bkan">${[["flip","仿真翻页"],["slide","左右滑动"],["fade","淡入淡出"],["none","无动画"]].map(o=>`<option value="${o[0]}" ${BKA.a===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
+    <select id="bksp">${[[350,"快"],[650,"中"],[1100,"慢"],[1700,"很慢"]].map(o=>`<option value="${o[0]}" ${BKA.sp===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
+   <div class="bkg"><span class="rset"><button id="bkaa">Aa 阅读设置</button></span><button id="bkfs">全屏</button><button onclick="location.hash=''">退出</button></div>
+  </div></div>
+  <div class="bksr" id="bksr" style="display:none"></div>
   <div class="bkpn" id="bkpn" style="display:none"></div>
   <div class="bkm" id="bkmeta"></div>
-  <div class="bkst" id="bkst"><div class="bkbook" id="bkbook"></div></div>
+  <div class="bkst" id="bkst"><button class="bka l" id="bkal" title="上一页">‹</button><div class="bkbook" id="bkbook"></div><button class="bka r" id="bkar" title="下一页">›</button></div><button id="bkmn" title="菜单">☰</button>
   <div class="bkm">点书页左半/右半、方向键、或在手机上点页面翻页　·　${BK.mode==="txt"?"电子文字为 OCR 识别并人工校对，可能有错字，以扫描页为准":"原书扫描页，生僻字请放大查看"}</div></div>`;
  bkRender(start);
  bkPanelBind();
  $("#bkpp").onclick=()=>{BK.pn=BK.pn||{open:false,id:null,q:""};BK.pn.open=!BK.pn.open;BK.pn.focus=true;bkPanel()};
  if(BK.pn&&BK.pn.open)bkPanel();
  $("#bkpv").onclick=()=>bkStep(-1);$("#bknx").onclick=()=>bkStep(1);
+ {const box=$("#bksr"),inp=$("#bkq");
+  const doSearch=async()=>{
+   const q=inp.value.trim();if(!q){box.style.display="none";return}
+   box.style.display="";box.innerHTML='<div class="h">搜索中…</div>';
+   let book;try{book=await load("book")}catch(e){box.innerHTML='<div class="h">读取全书文字失败</div>';return}
+   const hits=[];const ql=q;
+   for(const pg of book){const t=pg.t||"";let i=t.indexOf(ql);if(i<0)continue;let c=0;const sn=[];
+    while(i>=0&&c<3){sn.push(t.slice(Math.max(0,i-18),i+ql.length+30).replace(/\n/g," "));c++;i=t.indexOf(ql,i+ql.length)}
+    hits.push([pg.p,sn,t.split(ql).length-1])}
+   const ppl=pnSearch(q).slice(0,12);
+   const hl=x=>esc(x).split(esc(q)).join("<mark>"+esc(q)+"</mark>");
+   let h=`<div class="h"><b>“${esc(q)}”</b> 共出现在 ${hits.length} 页（${hits.reduce((a,b)=>a+b[2],0)} 处）${hits.length>80?"，只显示前 80 页":""}<span style="flex:1"></span><a style="cursor:pointer" id="bksx">✕ 关闭</a></div>`;
+   if(ppl.length)h+=`<div style="padding:2px 6px"><span class="mut" style="font-size:13px;color:#8a7a68">匹配的人物：</span>${ppl.map(i=>`<span class="pp" data-pp="${i}">${esc(people[i][0])} <span style="color:#8a7a68;font-size:12px">${people[i][1]||"?"}代·${people[i][2]}页</span></span>`).join("")}</div>`;
+   h+=hits.slice(0,80).map(x=>`<div class="it" data-go="${x[0]}"><b>第 ${x[0]} 页</b>${x[2]>1?` <span style="color:#8a7a68;font-size:12px">（${x[2]} 处）</span>`:""}　${hl(x[1][0])}${x[1][1]?"<br><span style='color:#8a7a68'>… "+hl(x[1][1])+"</span>":""}</div>`).join("")||(ppl.length?"":'<div class="h">没有找到</div>');
+   box.innerHTML=h;
+   box.querySelector("#bksx").onclick=()=>{box.style.display="none"};
+   box.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>{bkGo(+e.dataset.go);box.style.display="none"});
+   box.querySelectorAll("[data-pp]").forEach(e=>e.onclick=()=>{BK.pn=BK.pn||{open:false,id:null,q:""};BK.pn.open=true;BK.pn.id=+e.dataset.pp;BK.pn.q="";bkPanel();bkGo(people[+e.dataset.pp][2]||BK.n);box.style.display="none"});
+  };
+  $("#bkqg").onclick=doSearch;inp.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")doSearch();if(e.key==="Escape"){box.style.display="none";inp.blur()}};}
  $("#bkgo").onclick=()=>bkGo(+$("#bkno").value||1);
  $("#bkno").onkeydown=e=>{if(e.key==="Enter")bkGo(+e.target.value||1)};
  $("#bkrg").onchange=e=>bkGo(+e.target.value);
  $("#bkch").onchange=e=>bkGo(+e.target.value);
  $("#bkan").onchange=e=>localStorage.setItem("bk_anim",e.target.value);$("#bksp").onchange=e=>localStorage.setItem("bk_speed",e.target.value);
- $("#bkaa").onclick=()=>{if(BK.mode!=="txt"){BK.mode="txt";bookPage(BK.n);setTimeout(()=>$("#bkaa").click(),50);return}rsPanel($("#bkaa"),()=>{if(!BK.busy)bkRender(BK.n)})};
- {const em=location.hash.match(/edit=(\w+)/);checkAdmin().then(a=>{const b=$("#bked");if(b&&a)b.style.display="";if(a&&em&&!window._edOpened){window._edOpened=1;const [L,R]=bkPair(BK.n);editPage(R||L||BK.n,()=>{if(!BK.busy)bkRender(BK.n)},em[1])}})}
+ $("#bkaa").onclick=()=>{if(BK.mode!=="txt"){BK.mode="txt";localStorage.setItem("bk_mode","txt");bookPage(BK.n);setTimeout(()=>$("#bkaa").click(),50);return}rsPanel($("#bkaa"),()=>{if(!BK.busy)bkRender(BK.n)})};
+ {const em=EM0||location.hash.match(/edit=(\w+)/);checkAdmin().then(a=>{const b=$("#bked");if(b&&a)b.style.display="";if(a&&em&&!window._edOpened){window._edOpened=1;const [L,R]=bkPair(BK.n);editPage(R||L||BK.n,()=>{if(!BK.busy)bkRender(BK.n)},em[1])}})}
  $("#bked").onclick=()=>{const [L,R]=bkPair(BK.n);editPage(R||L||BK.n,()=>{if(!BK.busy)bkRender(BK.n)})};
- $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";bookPage(BK.n)};
+ $("#bkmd").onclick=()=>{BK.mode=BK.mode==="img"?"txt":"img";localStorage.setItem("bk_mode",BK.mode);bookPage(BK.n)};
  if($("#bkrs"))$("#bkrs").onclick=()=>bkGo(last);
+ $("#bkal").onclick=()=>bkStep(-1);$("#bkar").onclick=()=>bkStep(1);
+ $("#bkmn").onclick=()=>document.body.classList.toggle("bkmenu");
+ document.onfullscreenchange=()=>{const f=!!document.fullscreenElement;document.body.classList.toggle("bkfull",f&&document.body.classList.contains("bookmode"));document.body.classList.remove("bkmenu");if(!BK.busy)bkRender(BK.n)};
  $("#bkfs").onclick=()=>{const el=document.documentElement;document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
  $("#bkbook").onclick=e=>{const nm=e.target.closest(".nm");if(nm){e.stopPropagation();bkOpen(+nm.dataset.i);return}
   const z=e.target.closest("[data-z]");if(z){e.stopPropagation();const o=document.createElement("div");o.className="bkbox";o.innerHTML=`<img src="img/book/${String(z.dataset.z).padStart(4,"0")}.jpg">`;o.onclick=()=>o.remove();document.body.appendChild(o);return}
@@ -841,8 +920,14 @@ function picHTML(n,terms,over){
 }
 function tocHTML(n){
  const L=TOC.filter(e=>e.s===n);if(!L.length)return "";
- return `<div class="toc">${L.map(e=>`<a class="tl ${e.g?"tg":""}" href="#/book/${e.p}"><span class="tt">${esc(e.t)}</span><span class="tp">${e.f}</span></a>`).join("")}</div><div class="src" style="margin-top:6px">点标题跳到那一页（括号数字是书上印的页码）</div>`;
+ return `<div class="toc">${L.map(e=>`<a class="tl ${e.g?"tgrp":""}" href="#/book/${e.p}"><span class="tt">${esc(e.t)}</span><span class="tp">${e.f}</span></a>`).join("")}</div><div class="src" style="margin-top:6px">点标题跳到那一页（括号数字是书上印的页码）</div>`;
 }
+function reflow(t){ // 仅用于阅读器显示：把 OCR 按版面硬换行的句子接回成段（以句末标点或短行为段落边界）
+ if(!t)return t;const L=t.split("\n"),out=[];
+ for(let i=0;i<L.length;i++){let cur=L[i];
+  while(i+1<L.length&&cur.length>=10&&!/[。！？；：”」）】》…!?.:;]\s*$/.test(cur)&&L[i+1].trim().length>=4&&!/^【图\d+】/.test(L[i+1])&&!/^\s*\d+\s*$/.test(L[i+1])){cur+=L[++i].trim()}
+  const c=cur.trim();out.push((/[，。；、！？：]/.test(c)&&c.length>=10)&&!/^【图\d+】/.test(c)&&!/^[\s\u3000]/.test(cur)?"\u3000\u3000"+cur:cur)}
+ return out.join("\n")}
 function bodyHTML(t,terms,n){const h=bodyHTML0(t,terms,n);return n?linkNames(h,n):h}
 function bodyHTML0(t,terms,n){
  if(n>=34&&n<=36&&TOC.length&&!(data.book&&data.book[n-1].ed)){const {head,folio}=splitPage(t);return (head?`<div class="ph">${hl(head,terms)}</div>`:"")+tocHTML(n)+(folio?`<div class="pf">— ${esc(folio)} —</div>`:"")}
@@ -884,19 +969,20 @@ async function loadMember(){
  const lo=$("#mlo");if(lo)lo.onclick=async()=>{await mapi("logout","POST");ME=null;await loadMember();location.hash="";route()};
 }
 const lunarOf=d=>{const p=new Intl.DateTimeFormat("en-u-ca-chinese",{month:"numeric",day:"numeric"}).formatToParts(d);const m=p.find(x=>x.type==="month").value,dd=p.find(x=>x.type==="day").value;return {m:parseInt(m,10),leap:/bis/i.test(m),d:+dd}};
-function fmtX(x){ // 展示文字
+function fmtX(x,i){ // 展示文字
  if(!x)return "";
  if(x.r===1)return `<div class="src">此人的生日、照片等资料仅登录的会员可见。</div>`;
  const L=[];
- if(x.bs||x.bl)L.push(`<div>出生：${x.bs?esc(x.bs):""}${x.bl?`　农历 ${esc(x.bl.replace("-","月"))}日`:""}</div>`);
+ if(x.bs||x.bl)L.push(`<div>出生：${x.bs?esc(x.bs):""}${x.bh?` ${esc(x.bh)}时`:""}${x.bl?`　农历 ${esc(x.bl.replace("-","月"))}日`:""}</div>`);
+ if(x.bz)L.push(`<div>生辰八字：<b>${esc(x.bz)}</b>（年 月 日${x.bz.split(" ").length>3?" 时":""}）</div>`);
  if(x.ds||x.dl)L.push(`<div>去世：${x.ds?esc(x.ds):""}${x.dl?`　忌日（农历）${esc(x.dl.replace("-","月"))}日`:""}</div>`);
- if(x.bu)L.push(`<div>葬地：${esc(x.bu)}</div>`);
+ if(x.bu||x.bg)L.push(`<div>葬地：${esc(x.bu||"")}${x.bg?` <span class="src">📍${esc(x.bg)}</span> ${navLinks(x.bg,(people[i]&&people[i][0]||"")+"墓")}`:""}</div>`);
  return L.join("")+(x.r===2?'<div class="src">（这位族人的资料仅会员可见）</div>':"");
 }
 function extraBlock(i){
  const x=EX[i];
  const ph=x&&x.ph?`<img class="pph" src="/api/photo/${i}" alt="照片">`:"";
- const body=fmtX(x);
+ const body=fmtX(x,i);
  const act=ME?`<button onclick="location.hash='#/add/${i}'">补充资料 / 上传照片</button>`:`<span class="src">登录会员后可查看在世族人的资料，并补充生辰、卒日、葬地和照片。 <a href="#/login">登录</a> · <a href="#/join">注册</a></span>`;
  return `<div class="card">${ph}<div class="lbl">生辰 · 卒日 · 葬地</div>${body||'<span class="src">暂无记录。</span>'}<div style="margin-top:8px">${act}</div><div style="clear:both"></div></div>`;
 }
@@ -951,17 +1037,40 @@ function addPage(i){
 }
 function jpegBlob(src,max=1200,q=0.85){return new Promise((res,rej)=>{const im=new Image(),url=URL.createObjectURL(src);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error("图片处理失败")),"image/jpeg",q)};im.onerror=()=>rej(new Error("无法读取这张图片"));im.src=url})}
 // 纪念日：未来 N 天里的忌日 / 生日 / 节日
+function navLinks(geo,name){ // 坐标为 WGS84「纬度,经度」；高德/百度用 wgs84 参数自动纠偏
+ const m=/^(-?[\d.]+),\s*(-?[\d.]+)$/.exec(geo||"");if(!m)return "";const la=m[1],lo=m[2],nm=encodeURIComponent((name||"墓地"));
+ return `<a class="pl" target="_blank" rel="noopener" href="https://uri.amap.com/navigation?to=${lo},${la},${nm}&coordinate=wgs84&mode=car&callnative=1">高德导航</a> · <a class="pl" target="_blank" rel="noopener" href="https://api.map.baidu.com/direction?destination=latlng:${la},${lo}|name:${nm}&mode=driving&coord_type=wgs84&output=html&src=zupu">百度导航</a> · <a class="pl" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}">Google 地图</a>`}
+function nextFest(kind){ // 下一个清明(4/5) 或 冬至(12/22)
+ const t=new Date();t.setHours(12,0,0,0);const [m,d]=kind==="清明"?[4,5]:[12,22];
+ let y=t.getFullYear(),dt=new Date(y,m-1,d,12);if(dt<t)dt=new Date(y+1,m-1,d,12);
+ return {dt,days:Math.round((dt-t)/86400000)}}
+function tombCard(){
+ if(!ME)return "";const my=ME.person_id&&people[ME.person_id]?+ME.person_id:0;if(!my)return "";
+ const P=i=>i&&people[i]?people[i]:null,F=i=>P(i)?people[i][3]:0,M=i=>P(i)?people[i][10]:0;
+ const f=F(my),m=M(my),ff=F(f),fm=M(f),mf=F(m),mm=M(m),fff=F(ff),ffm=M(ff),ffff=F(fff);
+ const L=[[f,"父亲"],[m,"母亲"],[ff,"祖父"],[fm,"祖母"],[mf,"外祖父"],[mm,"外祖母"],[fff,"曾祖父"],[ffm,"曾祖母"],[ffff,"高祖父"]].filter(a=>a[0]&&people[a[0]]);
+ if(!L.length)return "";
+ const qm=nextFest("清明"),dz=nextFest("冬至"),fd=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+ return `<div class="card" style="margin-bottom:10px"><b>扫墓祭祖</b>
+  <div class="src" style="margin:4px 0">清明 ${fd(qm.dt)}（还有 ${qm.days} 天）　冬至 ${fd(dz.dt)}（还有 ${dz.days} 天）</div>
+  ${L.map(([i,l])=>{const x=EX[i]||{};return `<div style="padding:4px 0;border-top:1px dotted #d8ccb8">${l}　<a class="pl" href="#/n/${i}">${esc(people[i][0])}</a>${x.bu?`　葬：${esc(x.bu)}`:(x.bg?"":'<span class="src">　（未记录葬地）</span>')}${x.bg?`　${navLinks(x.bg,people[i][0]+"墓")}`:""}${x.dl||x.ds?`　<span class="src">忌日：${x.ds?esc(x.ds):"农历"+x.dl.replace("-","月")+"日"}</span>`:""}　<a class="pl" href="#/n/${i}">📷 拍照上传</a></div>`}).join("")}
+  <div class="src" style="margin-top:6px">扫墓时拍的照片，进入人物页点“提交照片”，管理员审核后会放进他的页面。</div></div>`}
 function memoPage(){
  const N=60,today=new Date();today.setHours(12,0,0,0);
  const rows=[];
  const FEST=[["春节","L",1,1],["清明节","S",4,5],["中元节","L",7,15],["重阳节","L",9,9],["冬至","S",12,22]];
- const ent=[];for(const id in EX){const x=EX[id];if(x.r===1||!people[id])continue;ent.push([+id,x])}
+ const ent=[],REL={};const myId=ME&&ME.person_id&&people[ME.person_id]?+ME.person_id:0;
+ const ANC=[]; // 本人 + 直系祖先（父母、祖父母、外祖父母、曾祖、高祖）
+ if(myId){const P=i=>i&&people[i]?people[i]:null,F=i=>P(i)?people[i][3]:0,M=i=>P(i)?people[i][10]:0;
+  const f=F(myId),m=M(myId),ff=F(f),fm=M(f),mf=F(m),mm=M(m),fff=F(ff),ffm=M(ff),ffff=F(fff);
+  [[myId,"本人"],[f,"父亲"],[m,"母亲"],[ff,"祖父"],[fm,"祖母"],[mf,"外祖父"],[mm,"外祖母"],[fff,"曾祖父"],[ffm,"曾祖母"],[ffff,"高祖父"]].forEach(([i,l])=>{if(i&&people[i]&&!REL[i]){REL[i]=l;ANC.push([+i,l])}})}
+ for(const [i,l] of ANC){const x=EX[i];if(x&&x.r!==1)ent.push([i,x])}
  for(let k=0;k<N;k++){
   const d=new Date(today.getTime()+k*86400000),L=lunarOf(d),sm=d.getMonth()+1,sd=d.getDate();
   const ev=[];
   for(const f of FEST)if(f[1]==="L"?(!L.leap&&f[2]===L.m&&f[3]===L.d):(f[2]===sm&&f[3]===sd))ev.push({t:"节",txt:`<b>${f[0]}</b>（祭扫、缅怀祖先）`});
   for(const [id,x] of ent){
-   const nm=`<a class="pl" href="#/n/${id}">${esc(people[id][0])}</a>`;
+   const nm=`<a class="pl" href="#/n/${id}">${esc(people[id][0])}</a><span class="src">（${REL[id]}）</span>`;
    if(x.dl&&x.dl===`${L.m}-${L.d}`&&!L.leap)ev.push({t:"忌",txt:`${nm} 忌日（农历${L.m}月${L.d}日）${x.bu?" · 葬"+esc(x.bu):""}`});
    if(x.ds&&x.ds.slice(5).replace(/^0/,"").replace("-0","-")===`${sm}-${sd}`)ev.push({t:"忌",txt:`${nm} 逝世纪念日（${esc(x.ds)}）`});
    if(x.bl&&x.bl===`${L.m}-${L.d}`&&!L.leap)ev.push({t:"生",txt:`${nm} 农历生日`});
@@ -970,9 +1079,10 @@ function memoPage(){
   if(ev.length)rows.push({d,L,ev});
  }
  const wk="日一二三四五六";
- out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>纪念日</b><span class="src">未来 ${N} 天 · 已记录日期的族人 ${ent.length} 位</span></div>
+ out.innerHTML=`<div class="nav"><button onclick="history.back()">‹ 返回</button><b>纪念日</b><span class="src">未来 ${N} 天 · ${ME?(myId?`账号：${esc(people[myId][0])} · 本人及直系祖先 ${ANC.length} 位`:"账号未绑定族人"):"未登录"}</span></div>
+ ${tombCard()}
  <div class="card">${rows.map(r=>`<div class="mrow"><b>${r.d.getMonth()+1}月${r.d.getDate()}日 周${wk[r.d.getDay()]}</b> <span class="src">农历${r.L.leap?"闰":""}${r.L.m}月${r.L.d}日</span>${r.ev.map(e=>`<div>${{节:"🏮",忌:"🕯️",生:"🎂"}[e.t]} ${e.txt}</div>`).join("")}</div>`).join("")||"这段时间没有记录的纪念日。"}
- <p class="src">${ent.length?"":"目前还没有族人的忌日、生日记录。管理员在后台填写，或会员在人物页提交补充资料（管理员审核）后，这里就会出现。"}${EXM?"":" 在世族人的生日仅会员可见。"}</p></div>`;
+ <p class="src">${!ME?"登录会员后，这里会显示你本人的生日，以及父母、祖父母等直系祖先的忌日和扫墓名单；节日无需登录。":(!myId?"你的账号还没有绑定族谱里的人，绑定后会显示本人的生日。":(ent.length?"":"你本人还没有记录生日。可在自己的人物页提交补充资料（管理员审核）后显示。"))}</p></div>`;
 }
 
 function route(){
@@ -985,7 +1095,7 @@ function route(){
  if(h==="#/memo")return memoPage();
  {const am=h.match(/^#\/add\/(\d+)/);if(am)return addPage(+am[1])}
  const bm=h.match(/^#\/book(?:\/(\d+))?/);
- document.body.classList.toggle('bookmode',!!bm);
+ document.body.classList.toggle('bookmode',!!bm);if(!bm)document.body.classList.remove('bkfull','bkmenu');
  if(bm)return bookPage(bm[1]?+bm[1]:0);
  const rm=h.match(/^#\/rel(?:\/(\d+))?(?:\/(\d+))?/);
  if(rm)return relPage(rm[1]!=null?+rm[1]:null,rm[2]!=null?+rm[2]:null);
@@ -1003,7 +1113,7 @@ window.onhashchange=route;
 $("#go").onclick=search;
 q.addEventListener("keydown",e=>{if(e.key==="Enter")search()});
 document.addEventListener("keydown",e=>{
- if(document.body.classList.contains("bookmode")){if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(e.key==="ArrowRight")bkStep(1);else if(e.key==="ArrowLeft")bkStep(-1);return}
+ if(document.body.classList.contains("bookmode")){if(e.key==="m"&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){document.body.classList.toggle("bkmenu");return}if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(e.key==="ArrowRight")bkStep(1);else if(e.key==="ArrowLeft")bkStep(-1);return}
  const m=location.hash.match(/^#\/b\/(\w+)\/(\d+)/);
  if(!m||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
  if(e.key==="ArrowRight")location.hash=`#/b/${m[1]}/${+m[2]+1}`;

@@ -47,7 +47,7 @@ export function timingEqual(a, b) {
 export const rowArr = (p) => [
   p.id, p.name, p.generation, p.page, p.father_id, p.courtesy, p.alias, p.gender, p.kind,
   p.spouses, p.born, p.died, p.residence, p.notes, p.source_text, p.status, p.sort, p.lineage,
-  p.mother_id ?? null, p.spids || "", // [18]母亲id [19]已关联的配偶id（逗号分隔）
+  p.mother_id ?? null, p.spids || "", p.rank || "", p.zibei || "", p.hui || "", p.honor || "", p.wuhou || 0, p.early || 0, p.bio_father_id ?? null, p.wtype || "", p.office || "", p.jia || "", p.fang || "", p.village || "", // [23]尊称 [24]无后 [25]早逝 [26]亲生父亲id [27]妻子类型 [28]功名职官 [29]甲 [30]房派 [31]村落 [22]讳 [21]辈字 [18]母亲id [19]已关联的配偶id（逗号分隔）[20]排行（行四十五）
 ];
 
 // 给人物行补上已关联的配偶 id（spids）
@@ -159,13 +159,16 @@ export function cleanExtra(b) {
   take("bsolar", DATE_RX, 10); take("dsolar", DATE_RX, 10);
   take("blunar", LUNAR_RX, 5); take("dlunar", LUNAR_RX, 5);
   take("burial", null, 120);
+  take("bgeo", /^-?\d{1,2}(\.\d+)?,\s*-?\d{1,3}(\.\d+)?$/, 40);
+  if (b.bhour !== undefined) { const v = String(b.bhour).trim(); if (v && !/^[子丑寅卯辰巳午未申酉戌亥]$/.test(v)) throw new Error("bhour 格式不对"); o.bhour = v; }
+  take("bazi", /^[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]( [甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]){2,3}$/, 20);
   if (b.privacy !== undefined) { if (!["", "public", "members"].includes(b.privacy)) throw new Error("privacy 不对"); o.privacy = b.privacy; }
   return o;
 }
 
 export async function saveExtra(env, personId, o) {
   const cur = (await env.DB.prepare("SELECT * FROM person_extra WHERE person_id=?").bind(personId).first()) || {};
-  const m = { bsolar: "", blunar: "", dsolar: "", dlunar: "", burial: "", photo: 0, privacy: "", ...cur, ...o };
-  await env.DB.prepare("INSERT OR REPLACE INTO person_extra(person_id,bsolar,blunar,dsolar,dlunar,burial,photo,privacy,updated_at) VALUES(?,?,?,?,?,?,?,?,?)")
-    .bind(personId, m.bsolar, m.blunar, m.dsolar, m.dlunar, m.burial, m.photo, m.privacy, new Date().toISOString()).run();
+  const m = { bsolar: "", blunar: "", dsolar: "", dlunar: "", burial: "", photo: 0, privacy: "", bhour: "", bazi: "", bgeo: "", ...cur, ...o };
+  await env.DB.prepare("INSERT OR REPLACE INTO person_extra(person_id,bsolar,blunar,dsolar,dlunar,burial,photo,privacy,updated_at,bhour,bazi,bgeo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(personId, m.bsolar, m.blunar, m.dsolar, m.dlunar, m.burial, m.photo, m.privacy, new Date().toISOString(), m.bhour || "", m.bazi || "", m.bgeo || "").run();
 }

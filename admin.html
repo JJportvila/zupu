@@ -31,8 +31,26 @@ label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .mut{color:var(--mut);font-size:13px}
 .split{display:grid;grid-template-columns:340px 1fr;gap:12px;align-items:start}
-.split2{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;align-items:start}
+.split2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
+.split2>div,.split>div,.split>.card{min-width:0}
 @media(max-width:1000px){.split,.split2{grid-template-columns:1fr}}
+/* 人物页：电脑上左右两栏各自滚动，整页不再无限变长 */
+.mback{display:none}
+@media(min-width:1001px){
+ #main .split{height:calc(100vh - 92px);align-items:stretch}
+ #main .split>.card:first-child{display:flex;flex-direction:column;height:100%;overflow:hidden;margin-bottom:0}
+ #main .split>.card:first-child #lst{flex:1;min-height:0;overflow-y:auto;border-top:1px solid var(--line)}
+ #main .split>#ed{height:100%;overflow-y:auto;padding-right:4px}
+}
+/* 手机/窄屏：先是人物列表（列表自己滚动），点一个人后只显示这个人，上方有“返回列表” */
+@media(max-width:1000px){
+ .mback{display:inline-block;margin-bottom:8px;position:sticky;top:46px;z-index:5}
+ #main .split.sel>.card:first-child{display:none}
+ #main .split:not(.sel)>#ed{display:none}
+ #main .split>.card:first-child #lst{max-height:calc(100vh - 330px);min-height:240px;overflow-y:auto;border-top:1px solid var(--line)}
+ .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+ .chips .chip{white-space:nowrap;flex:0 0 auto}
+}
 .li{padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer}
 .li:hover,.li.sel{background:#f6ebe0}
 .li b{font-weight:600}
@@ -48,6 +66,7 @@ label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
 a.pl{color:var(--acc);cursor:pointer;text-decoration:none;border-bottom:1px dotted var(--acc)}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:8px;color:#fff;background:#333;z-index:99;max-width:90vw}
 .toast.err{background:var(--bad)}.toast.ok{background:var(--ok)}
+.hl{position:absolute;background:rgba(255,214,0,.30);outline:2px solid rgba(235,140,0,.95);border-radius:3px;pointer-events:none;box-shadow:0 0 0 3px rgba(255,214,0,.25)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
 .modal .box{background:#fff;border-radius:10px;padding:14px;width:min(560px,94vw);max-height:80vh;overflow:auto}
 pre.src{white-space:pre-wrap;background:#faf6ee;border:1px solid var(--line);border-radius:6px;padding:8px;margin:0;font-family:inherit}
@@ -57,7 +76,19 @@ ul.tree{border:0;padding-left:0}
 .pcard.vd{border-left:4px solid var(--ok)}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;font-size:14px}
 #login{max-width:380px;margin:12vh auto}
-.fakebtn{display:inline-block;padding:6px 13px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}.fakebtn:hover{border-color:var(--acc)}</style>
+.fakebtn{display:inline-block;padding:6px 13px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}.fakebtn:hover{border-color:var(--acc)}
+#bp{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center}
+#bp select,#bp input[type=number],#bp button{width:auto!important;min-width:0;flex:0 0 auto;padding:6px 8px}
+#bp #bpy{width:86px!important}
+#bp #bph{max-width:170px}
+#bp label{white-space:nowrap}
+#bp #bpr{width:auto!important}
+#bpout{display:grid;gap:2px;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fbf3dc;border:1px solid var(--line);color:#4a3b2c}
+#bpout:empty{display:none}
+#bpout b{color:#8b2e1f}
+#bpout .bz{font-size:20px;letter-spacing:4px;font-weight:bold;color:#8b2e1f}
+.plc{font-size:12px;color:#8b5a2b}
+</style>
 </head>
 <body>
 <div id="login" class="card" style="display:none">
@@ -73,6 +104,8 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
  <button data-v="page">页面对照</button>
  <button data-v="text">页面文字</button>
  <button data-v="qa">核对与检查</button>
+ <button data-v="rev">核对父亲</button>
+ <button data-v="iss">待办问题</button>
  <button data-v="subs">待审核 <span id="subcnt"></span></button>
  <button data-v="mem">会员</button>
  <button data-v="audit">操作记录</button>
@@ -86,12 +119,13 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 </div>
 <div id="tt"></div>
 
+<script src="lib/lunar.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KIND={son:"亲生",adopted:"继子/养子",married:"入赘",daughter:"女儿",wife:"妻子/配偶"};
 const spOf=p=>p&&p.spids?String(p.spids).split(",").map(Number).filter(Boolean):[];
-const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort","lineage","mother","spids"];
+const F=["id","name","gen","page","father","courtesy","alias","gender","kind","spouses","born","died","residence","notes","source","status","sort","lineage","mother","spids","rank","zibei","hui","honor","wuhou","early","bio_father","wtype","office","jia","fang","village"];
 let X=new Map(),PICS={},PICOV={},P=new Map(),C=new Map(),view="people",book=null,pageEdits=new Map();
 let S={hd:true,up:1,q:"",gen:"",flt:"",pg:0,sel:null,scanPage:null,zoom:100};
 
@@ -124,6 +158,7 @@ async function loadAll(){
  P=new Map();arr.forEach(a=>{const p=toP(a);P.set(p.id,p)});reindex();return true;
 }
 const nameOf=id=>P.has(id)?P.get(id).name:"";
+const place=p=>[p.jia,p.fang,p.village?"居"+p.village:""].filter(Boolean).join(" · ");
 const brief=p=>`${esc(p.name)} <span class="mut">第${p.gen??"?"}代·${p.page??"?"}页</span>`;
 function anc(id){const a=[];let c=P.get(id)?.father,n=0;while(c&&n++<100){a.unshift(c);c=P.get(c)?.father}return a}
 function descCount(id){let n=0;const st=[...(C.get(id)||[])];while(st.length){const c=st.pop();n++;(C.get(c)||[]).forEach(x=>st.push(x))}return n}
@@ -152,7 +187,7 @@ $("#loginBtn").onclick=login;$("#pw").addEventListener("keydown",e=>{if(e.key===
 $("#logout").onclick=async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});location.reload()};
 document.querySelectorAll("header button[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("header button[data-v]").forEach(x=>x.classList.toggle("on",x===b));render()});
 
-function render(){({people:vPeople,subs:vSubs,mem:vMem,qa:vQA,page:vPage,text:vText,audit:vAudit,export:vExport,set:vSet}[view])()}
+function render(){({people:vPeople,subs:vSubs,mem:vMem,qa:vQA,rev:vRev,iss:vIss,page:vPage,text:vText,audit:vAudit,export:vExport,set:vSet}[view])()}
 
 // ---------- 选择人物弹窗 ----------
 function pick({title,gen,exclude,onPick}){
@@ -163,11 +198,153 @@ function pick({title,gen,exclude,onPick}){
   const q=m.querySelector("#pq").value.trim();let L=[];
   if(q){for(const p of P.values()){if(exclude&&exclude.has(p.id))continue;if(p.name.includes(q)||p.courtesy.includes(q))L.push(p)}
    L.sort((a,b)=>((gen&&a.gen===gen?0:1)-(gen&&b.gen===gen?0:1))||(a.name===q?0:1)-(b.name===q?0:1)||a.id-b.id)}
-  m.querySelector("#pr").innerHTML=L.slice(0,40).map(p=>`<div class="li" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代 · ${p.page??"?"}页${p.father?" · 父："+esc(nameOf(p.father)):""}</span><div class="mut">${esc(p.source.slice(0,60))}</div></div>`).join("")||(q?'<div class="mut">没有找到</div>':"");
+  m.querySelector("#pr").innerHTML=L.slice(0,40).map(p=>`<div class="li" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代 · ${p.page??"?"}页${p.father?" · 父："+esc(nameOf(p.father)):""}</span>${place(p)?`<div class="plc">${esc(place(p))}</div>`:""}<div class="mut">${esc(p.source.slice(0,60))}</div></div>`).join("")||(q?'<div class="mut">没有找到</div>':"");
  };
  m.querySelector("#pq").oninput=draw;m.querySelector("#pc").onclick=()=>m.remove();
  m.onclick=e=>{if(e.target===m)m.remove();const li=e.target.closest(".li");if(li){const id=+li.dataset.id;m.remove();onPick(id)}};
  m.querySelector("#pq").focus();
+}
+
+
+// ---------- 新增子女 / 兄弟姐妹 / 配偶 的完整表单 ----------
+function personForm({title,father,mode,after}){ // mode: child | sib | wife
+ const fp=father?P.get(father):null,gen=fp&&fp.gen?fp.gen+1:null,wives=spOf(fp);
+ // 辈字默认：同父兄弟的辈字，否则同代最多的辈字
+ let zb="";if(mode!=="wife"){const sibs=(C.get(father)||[]).map(k=>P.get(k)).filter(q=>q&&q.zibei);const cnt={};(sibs.length?sibs:[...P.values()].filter(q=>q.gen===gen&&q.zibei&&q.lineage===(fp&&fp.lineage))).forEach(q=>cnt[q.zibei]=(cnt[q.zibei]||0)+1);zb=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]||""}
+ const m=document.createElement("div");m.className="modal";
+ const isW=mode==="wife";
+ m.innerHTML=`<div class="box" style="width:min(640px,96vw)"><h3 style="margin-top:0">${esc(title)}</h3>
+  ${gen?`<div class="mut" style="margin-bottom:6px">将是第 ${gen} 代${fp?"，父亲："+esc(fp.name):""}（代数自动算出，不会改动别人的代数）</div>`:""}
+  ${isW?"":`<div class="row" id="pfk" style="gap:14px;margin:4px 0"><label><input type="radio" name="pk" value="son" checked> 儿子</label><label><input type="radio" name="pk" value="daughter"> 女儿</label><label><input type="radio" name="pk" value="adopted"> 过继 / 养子</label></div>`}
+  <div class="grid g4">
+   ${isW?"":`<div><label class="f">辈字</label><input type="text" id="pzb" maxlength="3" value="${esc(zb)}" placeholder="如 家"></div>`}
+   <div style="${isW?"grid-column:1/3":""}"><label class="f">${isW?"姓名":"名"}</label><input type="text" id="pnm" placeholder="${isW?"如 黄丽红":"如 俊新"}" autofocus></div>
+   ${isW?`<div><label class="f">妻子类型</label><select id="pwt"><option value="">正室（不标）</option><option>继室</option><option>侧室</option></select></div>`:`
+   <div><label class="f">讳</label><input type="text" id="phu"></div><div><label class="f">字</label><input type="text" id="pcr"></div>
+   <div><label class="f">号</label><input type="text" id="pal"></div><div><label class="f">排行</label><input type="text" id="prk" placeholder="如 长子" maxlength="10"></div>`}
+  </div>
+  ${isW||!wives.length?"":`<label class="f" style="margin-top:6px">母亲</label><select id="pmo"><option value="">不确定</option>${wives.map(w=>`<option value="${w}" ${wives.length===1?"selected":""}>${esc(nameOf(w))}</option>`).join("")}</select>`}
+  ${isW?"":`<div class="row" style="gap:14px;margin-top:6px"><label><input type="checkbox" id="pew"> 早逝</label><label><input type="checkbox" id="pwh"> 无后</label></div>`}
+  <label class="f" style="margin-top:6px">备注（可选）</label><textarea id="pnt" rows="2"></textarea>
+  <div class="row" style="margin-top:10px"><label class="mut"><input type="checkbox" id="pgo"> 保存后继续添加下一个</label><span style="flex:1"></span><button id="pcx">取消</button><button class="pri" id="psv">保存</button></div></div>`;
+ document.body.appendChild(m);
+ const $q=x=>m.querySelector(x);$q("#pnm").focus();
+ $q("#pcx").onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+ const save=()=>{
+  const nm0=$q("#pnm").value.trim();if(!nm0){toast("请填姓名","err");return}
+  guard(async()=>{
+   if(isW){
+    const r1=await api("POST","person",{name:nm0,gender:fp&&fp.gender==="女"?"男":"女",kind:"wife",wtype:$q("#pwt").value,notes:$q("#pnt").value,generation:fp&&fp.gen,page:fp&&fp.page,lineage:fp&&fp.lineage});apply(r1);
+    const r2=await api("POST","spouse",{a:father,b:r1.id});apply(r2);toast("已新建并关联配偶","ok");m.remove();after&&after(r1.id);return}
+   const kind=m.querySelector('input[name=pk]:checked').value,z=$q("#pzb").value.trim();
+   const full=z&&!nm0.startsWith(z)?z+nm0:nm0;
+   const body={name:full,father_id:father,kind,gender:kind==="daughter"?"女":"男",zibei:z,hui:$q("#phu").value,courtesy:$q("#pcr").value,alias:$q("#pal").value,rank:$q("#prk").value,notes:$q("#pnt").value,wuhou:$q("#pwh").checked?1:0,early:$q("#pew").checked?1:0};
+   const mo=m.querySelector("#pmo");if(mo&&mo.value)body.mother_id=+mo.value;
+   const r=await api("POST","person",body);apply(r);toast("已新增 "+full,"ok");
+   if($q("#pgo").checked){$q("#pnm").value="";$q("#phu").value="";$q("#pcr").value="";$q("#pal").value="";$q("#prk").value="";$q("#pnt").value="";$q("#pew").checked=$q("#pwh").checked=false;$q("#pnm").focus();vPeople();return}
+   m.remove();after&&after(r.id)})};
+ $q("#psv").onclick=save;
+ m.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.type!=="checkbox"&&e.target.type!=="radio"){e.preventDefault();save()}if(e.key==="Escape")m.remove()});
+}
+
+
+// ---------- 核对父亲：对着原书页，逐条确认“书中自述的父亲”接给谁 ----------
+let RF=null;
+const rvDone=()=>{try{return JSON.parse(localStorage.getItem("zupu_rv_done")||"{}")}catch(e){return {}}};
+const rvSet=(id,v)=>{const d=rvDone();d[id]=v;localStorage.setItem("zupu_rv_done",JSON.stringify(d))};
+async function vRev(){
+ const m=$("#main");
+ if(!RF){m.innerHTML='<div class="card">载入中…</div>';try{RF=await (await fetch("data/rev_father.json?v="+Date.now())).json()}catch(e){m.innerHTML='<div class="card">读不到核对清单</div>';return}}
+ if(!S.rv)S.rv={flt:"todo",i:0,pg:null,zoom:100};
+ const D=rvDone(),R=S.rv;
+ const cls=it=>!it.cands.length?"none":(it.cands[0].gok&&it.cands[0].rok?"ok":"bad");
+ const all=RF.filter(it=>P.has(it.id));
+ const todo=all.filter(it=>!D[it.id]);
+ const L=all.filter(it=>R.flt==="done"?D[it.id]:(!D[it.id]&&(R.flt==="todo"||cls(it)===R.flt)));
+ L.sort((a,b)=>P.get(a.id).page-P.get(b.id).page||a.id-b.id);
+ if(R.i>=L.length)R.i=Math.max(0,L.length-1);
+ const it=L[R.i];
+ const cnt=k=>todo.filter(x=>cls(x)===k).length;
+ let h=`<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>核对父亲</b><span class="mut">共 ${all.length} 条，未处理 ${todo.length}，已处理 ${all.length-todo.length}。书里自述了父亲（如“金福长子”），但现在接的父亲和它对不上。</span>
+  <span style="flex:1"></span>
+  <select id="rvf"><option value="todo" ${R.flt==="todo"?"selected":""}>未处理（${todo.length}）</option><option value="ok" ${R.flt==="ok"?"selected":""}>有吻合的候选（${cnt("ok")}）</option><option value="bad" ${R.flt==="bad"?"selected":""}>候选代数/房对不上（${cnt("bad")}）</option><option value="none" ${R.flt==="none"?"selected":""}>没有候选（${cnt("none")}）</option><option value="done" ${R.flt==="done"?"selected":""}>已处理（${all.length-todo.length}）</option></select>
+  <button id="rvp">‹ 上一条</button><b>${L.length?R.i+1:0} / ${L.length}</b><button id="rvn">下一条 ›</button></div></div>`;
+ if(!it){m.innerHTML=h+'<div class="card">这个分类下没有了 🎉</div>';bindTop();return}
+ const ch=P.get(it.id),cur=ch.father?P.get(ch.father):null;
+ const pg=R.pg&&R.pgFor===it.id?R.pg:ch.page;
+ const hl=esc(ch.source).replace(esc(it.X),`<mark>${esc(it.X)}</mark>`);
+ const cand=it.cands.map((c,k)=>{const q=P.get(c.id)||{};return `<div class="card" style="margin:6px 0;border-left:4px solid ${c.gok&&c.rok?"#2e8b57":"#c9a86a"}">
+   <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><b>${k+1}. ${esc(c.name)}</b><span class="mut">第 ${c.gen??"?"} 代 · 第 ${c.page} 页 · ${esc(c.room||"")}</span>
+   ${c.gok?'<span class="chip" style="background:#e3f4e8;color:#1b6b3a">代数对</span>':`<span class="chip" style="background:#fdecea;color:#a3271b">代数差 ${(c.gen||0)-((ch.gen||0)-1)}</span>`}${c.rok?'<span class="chip" style="background:#e3f4e8;color:#1b6b3a">同房</span>':'<span class="chip" style="background:#fdecea;color:#a3271b">不同房</span>'}${c.auto?'<span class="chip">自动整理条目</span>':""}${ch.father===c.id?'<span class="chip">现在接的就是他</span>':""}</div>
+   <div class="mut" style="margin:3px 0">${esc(c.txt)}</div>
+   <button class="pri" data-set="${c.id}">设为父亲（${k+1}）</button><button data-look="${c.page}">看他那一页</button></div>`}).join("")||'<div class="card mut">库里没有叫“'+esc(it.X)+'”（含讳、字、号）的人。</div>';
+ m.innerHTML=h+`<div class="split2"><div><div class="scan"><div class="bar"><button data-rz="-25">缩小</button><span class="mut">${R.zoom}%</span><button data-rz="25">放大</button><b>第 ${pg} 页</b>${pg!==ch.page?'<button data-look="'+ch.page+'">回到他这一页</button>':""}</div><div class="wrap"><img src="${imgSrc(pg)}" style="width:${R.zoom}%" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='img/book/'+String(${pg}).padStart(4,'0')+'.jpg'}"></div></div></div>
+  <div><div class="card"><div class="mut">孩子（第 ${ch.page} 页，第 ${ch.gen??"?"} 代）</div><div style="font-size:18px"><b>${esc(ch.name)}</b>　<a class="pl" data-go="${ch.id}">在人物页打开</a></div><div style="margin:4px 0">${hl}</div>
+    <div>书里自述的父亲：<b style="color:#8b2e1f">${esc(it.X)}</b>（${esc(it.role)}）　现在接的父亲：${cur?`<a class="pl" data-go="${cur.id}">${esc(cur.name)}</a><span class="mut">（第 ${cur.gen??"?"} 代，第 ${cur.page} 页）</span>`:'<span class="mut">没有</span>'}</div></div>
+   ${cand}
+   <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button id="rvm">手动选择父亲…</button><button id="rvc">补建“${esc(it.X)}”为新人物并接上</button><button id="rvk">保持现状（已核对）</button><button id="rvs">跳过</button></div>
+   <div class="mut" style="margin-top:6px">快捷键：数字键设为对应候选；N 下一条，P 上一条，K 保持现状。</div></div></div>`;
+ function bindTop(){
+  const f=m.querySelector("#rvf");if(f)f.onchange=()=>{R.flt=f.value;R.i=0;vRev()};
+  const p=m.querySelector("#rvp"),n=m.querySelector("#rvn");if(p)p.onclick=()=>{R.i=Math.max(0,R.i-1);R.pg=null;vRev()};if(n)n.onclick=()=>{R.i=Math.min(L.length-1,R.i+1);R.pg=null;vRev()};
+ }
+ bindTop();
+ const next=()=>{R.pg=null;vRev()};
+ const setFather=(fid)=>guard(async()=>{const w=spOf(P.get(fid));const body={father_id:fid,mother_id:w.length===1?w[0]:(w.includes(ch.mother)?ch.mother:null)};const r=await api("PATCH","person/"+it.id,body);apply(r);rvSet(it.id,"link:"+fid);toast("已接给 "+nameOf(fid),"ok");next()});
+ {const hc=R.pg&&R.pgFor===it.id&&pg!==ch.page?it.cands.find(c=>c.page===pg):null;hlScan(m,pg,hc?hc.txt:(pg===ch.page?ch.source:""))}
+ m.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>setFather(+b.dataset.set));
+ m.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{R.pg=+b.dataset.look;R.pgFor=it.id;vRev()});
+ m.querySelectorAll("[data-rz]").forEach(b=>b.onclick=()=>{R.zoom=Math.min(300,Math.max(50,R.zoom+ +b.dataset.rz));vRev()});
+ m.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{S.sel=+a.dataset.go;S.scanPage=null;view="people";document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="people"));render()});
+ m.querySelector("#rvm").onclick=()=>pick({title:`选择“${ch.name}”的父亲（书里写的是“${it.X}”）`,gen:ch.gen?ch.gen-1:null,exclude:new Set([it.id]),onPick:fid=>setFather(fid)});
+ m.querySelector("#rvc").onclick=()=>{if(!confirm(`新建人物“${it.X}”（第 ${(ch.gen||1)-1} 代，第 ${ch.page} 页），并把“${ch.name}”接给他？\n他自己的父亲、母亲需要以后再补。`))return;
+  guard(async()=>{const r1=await api("POST","person",{name:it.X,gender:"男",kind:"son",generation:(ch.gen||1)-1,page:ch.page,lineage:ch.lineage||"",source_text:`${it.X}，据子辈条目自述补建（${ch.name}）。`,status:"verified"});apply(r1);
+   const r2=await api("PATCH","person/"+it.id,{father_id:r1.id,mother_id:null});apply(r2);rvSet(it.id,"make:"+r1.id);toast("已补建并接上","ok");next()})};
+ m.querySelector("#rvk").onclick=()=>{rvSet(it.id,"keep");next()};
+ m.querySelector("#rvs").onclick=()=>{R.i=Math.min(L.length-1,R.i+1);R.pg=null;vRev()};
+ window._rvKey=window._rvKey||(e=>{if(view!=="rev"||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||document.querySelector(".modal"))return;
+  const b=document.querySelector("#main");if(e.key>="1"&&e.key<="9"){const x=b.querySelector(`[data-set]:nth-of-type(1)`);const btn=[...b.querySelectorAll("[data-set]")][+e.key-1];if(btn)btn.click()}
+  else if(e.key==="n"||e.key==="N")b.querySelector("#rvn")&&b.querySelector("#rvn").click();else if(e.key==="p"||e.key==="P")b.querySelector("#rvp")&&b.querySelector("#rvp").click();else if(e.key==="k"||e.key==="K")b.querySelector("#rvk")&&b.querySelector("#rvk").click()});
+ document.removeEventListener("keydown",window._rvKey);document.addEventListener("keydown",window._rvKey);
+}
+
+
+// ---------- 待办问题总表 ----------
+let ISS=null;
+const issDone=()=>{try{return JSON.parse(localStorage.getItem("zupu_iss_done")||"{}")}catch(e){return {}}};
+function issOpen(id){S.sel=id;S.scanPage=null;view="people";document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="people"));render()}
+function issResolved(cat,i){
+ if(cat.chk==="nofather"){const p=P.get(i.ids[0]);return !p||!!p.father}
+ if(cat.chk==="gen"){const c=P.get(i.ids[0]),f=P.get(i.ids[1]);return !c||!f||c.father!==f.id||c.gen===f.gen+1}
+ return !!issDone()[cat.key+":"+i.ids.join("-")];
+}
+async function vIss(){
+ const m=$("#main");
+ if(!ISS){m.innerHTML='<div class="card">载入中…</div>';try{ISS=await (await fetch("data/issues.json?v="+Date.now())).json()}catch(e){m.innerHTML='<div class="card">读不到问题清单</div>';return}}
+ if(!S.is)S.is={k:"nofather",q:"",hide:true,n:100};
+ const R=S.is,cat=ISS.cats.find(c=>c.key===R.k)||ISS.cats[0];
+ const left=c=>c.key==="rev"?"见专用页":c.items.filter(i=>!issResolved(c,i)).length+" / "+c.items.length;
+ const nav=ISS.cats.map(c=>`<button data-ik="${c.key}" class="${c.key===cat.key?"pri":""}" style="display:block;width:100%;text-align:left;margin:4px 0">${esc(c.title)}<br><span class="mut">待处理 ${left(c)}</span></button>`).join("");
+ let body="";
+ if(cat.key==="rev"){body=`<div class="card"><p>${esc(cat.desc)}</p><button class="pri" id="irev">进入“核对父亲”</button></div>`}
+ else{
+  const q=R.q.trim();
+  let L=cat.items.filter(i=>!(R.hide&&issResolved(cat,i)));
+  if(q)L=L.filter(i=>(i.t+i.n).includes(q));
+  const shown=L.slice(0,R.n);
+  body=`<div class="card"><p>${esc(cat.desc)}</p><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input id="iq" placeholder="搜索姓名、页码、原文" value="${esc(R.q)}" style="width:220px"><label><input type="checkbox" id="ihide" ${R.hide?"checked":""}> 隐藏已处理</label><span class="mut">共 ${L.length} 条，显示前 ${shown.length} 条</span></div></div>`+
+  shown.map(i=>{const key=cat.key+":"+i.ids.join("-"),auto=cat.chk==="nofather"||cat.chk==="gen",dn=issDone()[key];
+   return `<div class="card" style="margin:6px 0"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(i.t)}</b><span style="flex:1"></span>${i.ids.map((id,k)=>`<button data-io="${id}">${i.ids.length>1?"打开 #"+id:"打开并对照原书"}</button>`).join("")}${auto?"":`<label><input type="checkbox" data-id="${key}" ${dn?"checked":""}> 已核对</label>`}</div>${i.n?`<div class="mut" style="margin-top:3px">${esc(i.n)}</div>`:""}</div>`}).join("")+
+  (L.length>shown.length?`<div class="card"><button id="imore">再显示 100 条</button></div>`:"");
+ }
+ m.innerHTML=`<div class="split2" style="grid-template-columns:260px 1fr"><div><div class="card"><b>待办问题总表</b><div class="mut">清单生成于 ${esc(ISS.made)}。每类右边是具体条目，点“打开”进入这个人的编辑页，左边会高亮原书里的这一条。</div>${nav}</div></div><div>${body}</div></div>`;
+ m.querySelectorAll("[data-ik]").forEach(b=>b.onclick=()=>{R.k=b.dataset.ik;R.n=100;vIss()});
+ const ir=m.querySelector("#irev");if(ir)ir.onclick=()=>{view="rev";document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v==="rev"));render()};
+ m.querySelectorAll("[data-io]").forEach(b=>b.onclick=()=>issOpen(+b.dataset.io));
+ m.querySelectorAll("[data-id]").forEach(b=>b.onchange=()=>{const d=issDone();if(b.checked)d[b.dataset.id]=1;else delete d[b.dataset.id];localStorage.setItem("zupu_iss_done",JSON.stringify(d));vIss()});
+ const iq=m.querySelector("#iq");if(iq){iq.onkeydown=e=>{if(e.key==="Enter"){R.q=iq.value;R.n=100;vIss()}};iq.onchange=()=>{R.q=iq.value;R.n=100;vIss()}}
+ const ih=m.querySelector("#ihide");if(ih)ih.onchange=()=>{R.hide=ih.checked;vIss()};
+ const im=m.querySelector("#imore");if(im)im.onclick=()=>{R.n+=100;vIss()};
 }
 
 // ---------- 原书扫描页查看器 ----------
@@ -180,7 +357,7 @@ function scanHTML(page){
  <input type="number" id="scgo" value="${page}" min="1" max="777" style="width:70px"><button data-sc="go">跳转</button>
  <button data-zm="-25">缩小</button><span class="mut">${S.zoom}%</span><button data-zm="25">放大</button>
  ${hdBox()}<a href="${imgSrc(page)}" target="_blank" class="mut">新窗口</a></div>
- <div class="wrap"><img id="scimg" src="${imgSrc(page)}" style="width:${S.zoom}%"></div></div>`;
+ <div class="wrap"><img id="scimg" src="${imgSrc(page)}" style="width:${S.zoom}%" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='img/book/'+String(${page}).padStart(4,'0')+'.jpg'}"></div></div>`;
 }
 function bindScan(root,after){
  bindHd(root,after);
@@ -188,19 +365,52 @@ function bindScan(root,after){
  root.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{S.zoom=Math.min(300,Math.max(50,S.zoom+ +b.dataset.zm));after()});
 }
 
+
+// ---------- 在原书扫描页上高亮这个人的条目 ----------
+const HLN=t=>(t||"").replace(/[\s\u3000：:，,。；;、（）()\[\]<>《》〈〉“”"'‘’·.！!？?\-—]/g,"");
+const hlPre=(a,b)=>{let n=0;for(let i=0;i<Math.min(6,a.length,b.length);i++)if(a[i]===b[i])n++;return n};
+async function hlScan(root,page,text){
+ const wrap=root&&root.querySelector(".scan .wrap");const img=wrap&&wrap.querySelector("img");
+ if(!img||!text||!page)return;
+ const W=1238,H=1749;
+ const c=document.createElement("div");c.className="hlc";c.style.cssText=`position:relative;width:${img.style.width||"100%"};line-height:0`;img.style.width="100%";img.replaceWith(c);c.appendChild(img);
+ let L;try{L=await (await fetch("data/ln/"+String(page).padStart(4,"0")+".json")).json()}catch(e){return}
+ const tn=HLN(text),ta=HLN(text.replace(/^[^：:]*[：:]/,""));
+ let bi=-1,bs=0;
+ L.forEach((l,i)=>{const n=HLN(l[0]);if(n.length<2)return;const a=HLN(l[0].replace(/^[^：:]*[：:]/,""));
+  let sc=hlPre(n,tn);if(/[：:]/.test(l[0])&&ta)sc=Math.max(sc,hlPre(a,ta)+1);
+  if(sc>bs){bs=sc;bi=i}});
+ if(bi<0||bs<3)return;
+ const x0=L[bi][1];let ej=bi;
+ while(ej+1<L.length&&L[ej+1][1]<x0-20&&ej-bi<6)ej++;
+ const lh=L.length>1?Math.max(36,Math.min(60,(L[L.length-1][2]-L[0][2])/Math.max(1,L.length-1))):44;
+ const top=L[bi][2]-8,bot=L[ej][2]+36;
+ const xs=L.slice(bi,ej+1).map(l=>l[1]);const left=Math.min(...xs)-8;
+ const d=document.createElement("div");d.className="hl";
+ d.style.cssText=`left:${(left/W*100).toFixed(2)}%;top:${(top/H*100).toFixed(2)}%;width:${((W-left-95)/W*100).toFixed(2)}%;height:${((bot-top)/H*100).toFixed(2)}%`;
+ c.appendChild(d);
+ const go=()=>{try{wrap.scrollTop=Math.max(0,d.offsetTop-wrap.clientHeight/3)}catch(e){}};
+ if(img.complete)go();else img.addEventListener("load",go,{once:true});
+}
+
 // ---------- 人物视图 ----------
+const JIAS=["后亭甲","中华甲","后厝甲","大门甲","黄巷里","下西坡"];
+function fangs(){const s=new Map();for(const p of P.values())if(p.fang&&(!S.jia||p.jia===S.jia)&&!(s.get(p.fang)<=p.page))s.set(p.fang,p.page);return [...s].sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
+function vills(){const s=new Map();for(const p of P.values())if(p.village&&(!S.jia||p.jia===S.jia))s.set(p.village,(s.get(p.village)||0)+1);return [...s].sort((a,b)=>b[1]-a[1])}
 function filtered(){
  const q=S.q.trim();const out=[];
  for(const p of P.values()){
   if(S.gen&&p.gen!==+S.gen)continue;
+  if((S.jia&&p.jia!==S.jia)||(S.fang&&p.fang!==S.fang)||(S.vill&&p.village!==S.vill))continue;
   if(S.flt==="" && p.lineage==="总谱" && !S.showGen)continue;
   if(S.flt==="gen"&&p.lineage!=="总谱")continue;
   if(S.flt==="nofather"&&(p.father||p.gen===1||p.lineage==="总谱"))continue;
+  if(S.flt==="conflict"&&!(p.father&&P.get(p.father)&&p.gen!=null&&P.get(p.father).gen!=null&&p.gen!==P.get(p.father).gen+1&&p.lineage!=="总谱"))continue;
   if(S.flt==="auto"&&p.status==="verified")continue;
   if(S.flt==="verified"&&p.status!=="verified")continue;
   if(S.flt==="nochild"&&(C.get(p.id)||[]).length)continue;
   if(q){ if(/^#\d+$/.test(q)){if(p.id!==+q.slice(1))continue} else if(/^p\d+$/i.test(q)){if(p.page!==+q.slice(1))continue}
-    else if(!(p.name.includes(q)||p.courtesy.includes(q)||p.alias.includes(q)||p.source.includes(q)||p.notes.includes(q)))continue}
+    else if(!(p.name.includes(q)||p.courtesy.includes(q)||p.alias.includes(q)||(p.hui||"").includes(q)||p.source.includes(q)||p.notes.includes(q)||place(p).includes(q)))continue}
   out.push(p);
  }
  return out;
@@ -210,28 +420,37 @@ function vPeople(){
  const gens=[...new Set([...P.values()].map(p=>p.gen).filter(x=>x!=null))].sort((a,b)=>a-b);
  const total=P.size,nof=[...P.values()].filter(p=>!p.father&&p.gen!==1&&p.kind!=="wife").length,au=[...P.values()].filter(p=>p.status!=="verified").length;
  const L=filtered(),PER=50,pages=Math.max(1,Math.ceil(L.length/PER));S.pg=Math.min(S.pg,pages-1);
- m.innerHTML=`<div class="split"><div class="card" style="padding:8px">
+ const oldL=$("#lst"),keepL=oldL?oldL.scrollTop:0,oldE=$("#ed"),keepE=oldE?oldE.scrollTop:0,keepSel=S._lastSel;
+ m.innerHTML=`<div class="split ${S.sel!=null&&P.has(S.sel)?"sel":""}"><div class="card" style="padding:8px">
   <div class="row"><input type="search" id="q" placeholder="姓名/字号/原文；#编号；p页码" value="${esc(S.q)}" style="flex:1">
   <button class="pri" id="newp">+ 新增</button></div>
-  <div class="row" style="margin-top:6px"><select id="gsel" style="flex:1"><option value="">全部代数</option>${gens.map(g=>`<option value="${g}" ${S.gen==g?"selected":""}>第 ${g} 代</option>`).join("")}</select></div>
+  <div class="row" style="margin-top:6px"><select id="gsel" style="flex:1"><option value="">全部代数</option>${gens.map(g=>`<option value="${g}" ${S.gen==g?"selected":""}>第 ${g} 代</option>`).join("")}</select><select id="jsel" style="flex:1"><option value="">全部甲</option>${JIAS.map(j=>`<option ${S.jia===j?"selected":""}>${j}</option>`).join("")}</select></div>
+  <div class="row" style="margin-top:6px"><select id="fsel" style="flex:1;min-width:0"><option value="">全部房派</option>${fangs().map(j=>`<option ${S.fang===j?"selected":""}>${esc(j)}</option>`).join("")}</select><select id="vsel" style="flex:1;min-width:0"><option value="">全部村落</option>${vills().map(([j,n])=>`<option value="${esc(j)}" ${S.vill===j?"selected":""}>${esc(j)}（${n}）</option>`).join("")}</select></div>
   <div class="chips">
    <span class="chip ${S.flt===""?"on":""}" data-f="">石庭族谱 ${[...P.values()].filter(p=>p.lineage!=="总谱").length}</span>
    <span class="chip ${S.flt==="gen"?"on":""}" data-f="gen">黄姓总谱 ${[...P.values()].filter(p=>p.lineage==="总谱").length}</span>
    <span class="chip ${S.flt==="nofather"?"on":""}" data-f="nofather">没有父亲 ${nof}</span>
+   <span class="chip ${S.flt==="conflict"?"on":""}" data-f="conflict">代数矛盾</span>
    <span class="chip ${S.flt==="auto"?"on":""}" data-f="auto">未核对 ${au}</span>
    <span class="chip ${S.flt==="verified"?"on":""}" data-f="verified">已核对 ${total-au}</span>
    <span class="chip ${S.flt==="nochild"?"on":""}" data-f="nochild">没有子女</span></div>
   <div class="mut" style="margin:4px 2px">共 ${L.length} 人 · 第 ${S.pg+1}/${pages} 页</div>
-  <div id="lst">${L.slice(S.pg*PER,S.pg*PER+PER).map(p=>`<div class="li ${S.sel===p.id?"sel":""}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代</span>${p.lineage==="总谱"?'<span class="tag">总谱</span>':""}${p.status==="verified"?'<span class="tag ok">已核对</span>':""}${!p.father&&p.gen!==1&&p.kind!=="wife"&&p.lineage!=="总谱"?'<span class="tag bad">无父亲</span>':""}<div class="mut">${p.father?"父："+esc(nameOf(p.father))+" · ":""}${p.page??"?"}页 · ${esc(p.source.slice(0,28))}</div></div>`).join("")}</div>
+  <div id="lst">${L.slice(S.pg*PER,S.pg*PER+PER).map(p=>`<div class="li ${S.sel===p.id?"sel":""}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="mut">第${p.gen??"?"}代</span>${p.lineage==="总谱"?'<span class="tag">总谱</span>':""}${p.status==="verified"?'<span class="tag ok">已核对</span>':""}${!p.father&&p.gen!==1&&p.kind!=="wife"&&p.lineage!=="总谱"?'<span class="tag bad">无父亲</span>':""}<div class="mut">${p.father?"父："+esc(nameOf(p.father))+" · ":""}${p.page??"?"}页 · ${esc(p.source.slice(0,28))}</div>${place(p)?`<div class="plc">${esc(place(p))}</div>`:""}</div>`).join("")}</div>
   <div class="row" style="justify-content:center;margin-top:6px"><button id="pp" ${S.pg<=0?"disabled":""}>‹ 上一页</button><button id="pn" ${S.pg>=pages-1?"disabled":""}>下一页 ›</button></div>
  </div><div id="ed"></div></div>`;
- $("#q").oninput=e=>{S.q=e.target.value;S.pg=0;clearTimeout(window._t);window._t=setTimeout(()=>{const pos=e.target.selectionStart;vPeople();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)},250)};
+ {const qi=$("#q");let comp=false;
+  const go=()=>{S.q=qi.value;S.pg=0;clearTimeout(window._t);window._t=setTimeout(()=>{const pos=qi.selectionStart;vPeople();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)},250)};
+  qi.addEventListener("compositionstart",()=>{comp=true;clearTimeout(window._t)});
+  qi.addEventListener("compositionend",()=>{comp=false;go()});
+  qi.addEventListener("input",e=>{if(comp||e.isComposing){S.q=qi.value;return}go()})}
  $("#gsel").onchange=e=>{S.gen=e.target.value;S.pg=0;vPeople()};
+ $("#jsel").onchange=e=>{S.jia=e.target.value;S.fang="";S.vill="";S.pg=0;vPeople()};$("#fsel").onchange=e=>{S.fang=e.target.value;S.pg=0;vPeople()};$("#vsel").onchange=e=>{S.vill=e.target.value;S.pg=0;vPeople()};
  m.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{S.flt=c.dataset.f;S.pg=0;vPeople()});
  $("#pp").onclick=()=>{S.pg--;vPeople()};$("#pn").onclick=()=>{S.pg++;vPeople()};
  $("#lst").onclick=e=>{const li=e.target.closest(".li");if(li){S.sel=+li.dataset.id;S.scanPage=null;vPeople()}};
  $("#newp").onclick=()=>newPerson(null);
  if(S.sel&&P.has(S.sel))editor(S.sel);else $("#ed").innerHTML='<div class="card mut">从左边选一个人，或点“+ 新增”。右边会出现这个人的原书扫描页和可编辑的资料。</div>';
+ {const l=$("#lst"),e=$("#ed");if(l)l.scrollTop=keepL;if(e&&keepSel===S.sel)e.scrollTop=keepE;S._lastSel=S.sel;const sel=l&&l.querySelector(".li.sel");if(sel&&keepSel!==S.sel&&innerWidth>1000){const r=sel.getBoundingClientRect(),lr=l.getBoundingClientRect();if(r.top<lr.top||r.bottom>lr.bottom)sel.scrollIntoView({block:"center"})}}
 }
 
 function field(k,label,v,type="text"){return `<div><label class="f">${label}</label><input type="${type}" data-k="${k}" value="${esc(v)}"></div>`}
@@ -240,40 +459,58 @@ function editor(id){
  if(S.scanPage==null)S.scanPage=p.page||1;
  const sp=spOf(p),kids=C.get(id)||[],sib=p.father?(C.get(p.father)||[]).filter(x=>x!==id):[];
  const A=anc(id);
- box.innerHTML=`<div class="split2"><div>${scanHTML(S.scanPage)}</div><div>
- <div class="card"><div class="row"><h3 style="margin:0">${esc(p.name)}</h3><span class="mut">编号 #${p.id} · 第 ${p.gen??"?"} 代 · 书中第 ${p.page??"?"} 页</span>${p.status==="verified"?'<span class="tag ok">已核对</span>':""}</div>
+ box.innerHTML=`<button class="mback" id="mback">‹ 返回人物列表</button><div class="split2"><div>${scanHTML(S.scanPage)}</div><div>
+ <div class="card"><div class="row"><h3 style="margin:0">${esc(p.name)}</h3><span class="mut">编号 #${p.id} · 第 ${p.gen??"?"} 代${p.lineage!=="总谱"&&p.gen?` · 参考：黄氏总世系约第 ${p.gen+117} 世`:""} · 书中第 ${p.page??"?"} 页</span>${p.status==="verified"?'<span class="tag ok">已核对</span>':""}</div>
   <label class="f" style="margin-top:8px">书中原文（可对照左边扫描页修改）</label>
   <textarea data-k="source" rows="4">${esc(p.source)}</textarea></div>
+ ${fixCard(p)}
  <div class="card"><div class="grid g3">
-  ${field("name","姓名",p.name)}${field("courtesy","字",p.courtesy)}${field("alias","号 / 讳",p.alias)}
+  <div><label class="f">辈字</label><input type="text" id="zbi" data-k="zibei" value="${esc(p.zibei||"")}" maxlength="3" placeholder="如 家"></div><div><label class="f">名</label><input type="text" id="gvn" value="${esc(p.zibei&&p.name.startsWith(p.zibei)?p.name.slice(p.zibei.length):p.name)}"><input type="hidden" id="fulln" data-k="name" value="${esc(p.name)}"></div>${field("courtesy","字",p.courtesy)}${field("hui","讳（本名，可多个用、）",p.hui||"")}${field("honor","尊称（如 公）",p.honor||"")}${field("office","功名 / 职官",p.office||"")}
+  <div><label class="f">无后</label><select data-k="wuhou"><option value="0" ${p.wuhou?"":"selected"}>否</option><option value="1" ${p.wuhou?"selected":""}>是（止 / 无传）</option></select></div><div><label class="f">早逝</label><select data-k="early"><option value="0" ${p.early?"":"selected"}>否</option><option value="1" ${p.early?"selected":""}>是（早夭）</option></select></div>${p.kind==="wife"?`<div><label class="f">妻子类型</label><select data-k="wtype"><option value="">未填</option>${["正室","继室","侧室"].map(x=>`<option ${p.wtype===x?"selected":""}>${x}</option>`).join("")}</select></div>`:""}${p.bio_father?`<div><label class="f">亲生父亲（过继者）</label><b>${esc(nameOf(p.bio_father))}</b></div>`:""}${field("alias","号",p.alias)}${field("rank","行（排行，如 四十五）",p.rank||"")}
   ${field("generation","第几代",p.gen??"","number")}
   <div><label class="f">所属谱系</label><select data-k="lineage"><option value="">石庭族谱</option><option value="总谱" ${p.lineage==="总谱"?"selected":""}>黄姓总谱</option></select></div>
   <div><label class="f">关系</label><select data-k="kind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${p.kind===k?"selected":""}>${v}</option>`).join("")}</select></div>
   <div><label class="f">性别</label><select data-k="gender"><option value="">未填</option><option value="男" ${p.gender==="男"?"selected":""}>男</option><option value="女" ${p.gender==="女"?"selected":""}>女</option></select></div>
   ${field("spouses","配偶（书中文字）",p.spouses)}${field("born","出生",p.born)}${field("died","去世",p.died)}
-  ${field("residence","居住地",p.residence)}${field("page","原书页码",p.page??"","number")}
-  <div><label class="f">父亲</label><div class="row"><b id="fa">${p.father?brief(P.get(p.father)):"（无）"}</b><button id="chf">更换</button>${p.father?'<button id="clf">清除</button>':""}</div></div>
-  <div><label class="f">母亲</label><div class="row"><b>${p.mother&&P.get(p.mother)?brief(P.get(p.mother)):"（未填）"}</b><button id="chm">选择</button>${p.mother?'<button id="clm">清除</button>':""}</div></div>
+  <div><label class="f">甲</label><input type="text" data-k="jia" list="dljia" value="${esc(p.jia||"")}" placeholder="如 后亭甲"></div><div><label class="f">房派</label><input type="text" data-k="fang" list="dlfang" value="${esc(p.fang||"")}" placeholder="如 桥头店房"></div><div><label class="f">村落</label><input type="text" data-k="village" list="dlvill" value="${esc(p.village||"")}" placeholder="如 吾春洋"></div><datalist id="dljia">${JIAS.map(j=>`<option value="${j}">`).join("")}</datalist><datalist id="dlfang">${fangs().map(j=>`<option value="${esc(j)}">`).join("")}</datalist><datalist id="dlvill">${vills().map(([j])=>`<option value="${esc(j)}">`).join("")}</datalist>
+  ${field("residence","居住地（外迁、海外）",p.residence)}${field("page","原书页码",p.page??"","number")}
+  <div style="grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap">
+   <div style="flex:1;min-width:260px"><label class="f">父亲</label><div class="row" style="flex-wrap:nowrap;gap:6px"><b id="fa" style="white-space:nowrap">${p.father?brief(P.get(p.father)):"（无）"}</b><span style="flex:1"></span><button id="chf" style="padding:4px 10px;white-space:nowrap">更换</button>${p.father?'<button id="clf" style="padding:4px 10px;white-space:nowrap">清除</button>':""}</div></div>
+   <div style="flex:1;min-width:260px"><label class="f">母亲</label><div class="row" style="flex-wrap:nowrap;gap:6px"><b style="white-space:nowrap">${p.mother&&P.get(p.mother)?brief(P.get(p.mother)):"（未填）"}</b><span style="flex:1"></span><button id="chm" style="padding:4px 10px;white-space:nowrap">选择</button>${p.mother?'<button id="clm" style="padding:4px 10px;white-space:nowrap">清除</button>':""}</div></div>
+  </div>
  </div>
  <label class="f" style="margin-top:8px">备注</label><textarea data-k="notes" rows="2">${esc(p.notes)}</textarea>
  <div class="row" style="margin-top:10px"><button class="pri" id="sv">保存</button><button id="svv">保存并标记已核对</button><span class="sp" style="flex:1"></span>
   <button id="mg">合并到…</button><button class="dng" id="del">删除</button></div></div>
+ ${extraCard(p)}
  <div class="card"><div class="lbl mut">祖先</div>${A.length?A.map(x=>`<a class="pl" data-go="${x}">${esc(nameOf(x))}</a><span class="mut">(${P.get(x).gen??"?"}代)</span>`).join(" → ")+" → <b>"+esc(p.name)+"</b>":'<span class="mut">没有（未接上父亲，或是第一代）</span>'}
   <div class="mut" style="margin-top:8px">配偶（${sp.length}）<button id="sp1" style="margin-left:6px">+ 关联已有的人</button><button id="sp2" style="margin-left:4px">+ 新建配偶</button></div>
   <div>${sp.map(k=>`<span style="margin-right:10px"><a class="pl" data-go="${k}">${esc(nameOf(k))}</a><a data-usp="${k}" title="取消配偶关联" style="cursor:pointer;color:var(--bad)"> ✕</a></span>`).join("")||'<span class="mut">无（书中文字：'+esc(p.spouses||"无")+'）</span>'}</div>
-  <div class="mut" style="margin-top:8px">子女（${kids.length}）<button id="addk" style="margin-left:6px">+ 新增子女</button><button id="lnk" style="margin-left:4px">+ 关联已有的人为子女</button>${sib.length||p.father?'<button id="addb" style="margin-left:4px">+ 新增兄弟</button>':""}</div>
+  <div class="mut" style="margin-top:8px">子女（${kids.length}）<button id="addk" style="margin-left:6px">+ 新增子女</button><button id="lnk" style="margin-left:4px">+ 关联已有的人为子女</button>${sib.length||p.father?'<button id="addb" style="margin-left:4px">+ 新增兄弟姐妹</button>':""}</div>
   <div>${kids.map(k=>`<span style="margin-right:10px"><a class="pl" data-go="${k}">${esc(nameOf(k))}</a>${P.get(k).mother&&P.has(P.get(k).mother)?`<span class="mut">（母：${esc(nameOf(P.get(k).mother))}）</span>`:""}<a data-det="${k}" title="从他的子女中移除（变成无父亲）" style="cursor:pointer;color:var(--bad)"> ✕</a></span>`).join("")||'<span class="mut">无</span>'}</div>
   ${sib.length?`<div class="mut" style="margin-top:6px">兄弟（${sib.length}）</div><div>${sib.map(k=>`<a class="pl" data-go="${k}" style="margin-right:10px">${esc(nameOf(k))}</a>`).join("")}</div>`:""}
   ${kids.length?`<div class="mut" style="margin-top:8px">后代共 ${descCount(id)} 人</div><ul class="tree">${treeHTML(id,0)}</ul>`:""}
- </div>${extraCard(p)}${orphanCard(p)}${chartCard(id)}</div></div>`;
+ </div>${chartCard(id)}</div></div>`;
  bindScan(box,()=>editor(id));
+ if(S.scanPage===p.page)hlScan(box,p.page,p.source);
  bindExtra(box,id);
- box.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:+b.dataset.sf});apply(r);toast("已设置父亲","ok");const n=nextOrphan(id);if(n&&confirm("已设置。继续处理下一个没父亲的人吗？")){S.sel=n.id;S.scanPage=null}vPeople()}));
- {const sk=box.querySelector("[data-skip]");if(sk)sk.onclick=()=>{const n=nextOrphan(id);if(n){S.sel=n.id;S.scanPage=null;vPeople()}}}
+ {const mb=box.querySelector("#mback");if(mb)mb.onclick=()=>{S.sel=null;vPeople()}}
+ {const zb=box.querySelector("#zbi"),gv=box.querySelector("#gvn"),fn=box.querySelector("#fulln");if(zb&&gv&&fn){
+  // 辈字有的写在名字里（家俊新），有的不在名字里（书里“亿行”但名字只叫“虎”）；只在名字里带着辈字时才拼接
+  let inName=!!(p.zibei&&p.name.startsWith(p.zibei));
+  zb.oninput=()=>{const z=zb.value.trim(),full=fn.value;if(z&&full.startsWith(z)&&full.length>z.length){inName=true;gv.value=full.slice(z.length)}else if(inName){fn.value=z+gv.value.trim()}};
+  gv.oninput=()=>{fn.value=(inName?zb.value.trim():"")+gv.value.trim()};
+ }}
+ box.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>guard(async()=>{await setFather(id,+b.dataset.sf)}));
+ box.querySelectorAll("[data-clf2]").forEach(b=>b.onclick=()=>guard(async()=>{await setFather(id,null)}));
+ box.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>guard(async()=>{await setMother(id,+b.dataset.sm)}));
+ box.querySelectorAll("[data-skip]").forEach(sk=>sk.onclick=()=>goNext(id,1));
+ box.querySelectorAll("[data-prev]").forEach(sk=>sk.onclick=()=>goNext(id,-1));
  {const cv=box.querySelector("#cv");if(cv){
   cv.querySelectorAll(".cn").forEach(g=>g.onclick=()=>{S.sel=+g.dataset.id;S.scanPage=null;vPeople()});
+  {const fb=box.querySelector("#cfull");if(fb)fb.onclick=()=>openChartFull(id)}
   const sel=cv.querySelector(".cn rect[fill='#8b2e1f']");if(sel){const r=sel.getBoundingClientRect(),c=cv.getBoundingClientRect();cv.scrollLeft+=r.left-c.left-c.width/2;cv.scrollTop+=r.top-c.top-60}
-  box.querySelector("#cup").onchange=e=>{S.up=+e.target.value;editor(id)};box.querySelector("#cdn").onchange=e=>{S.cd=+e.target.value;editor(id)};}}
+  box.querySelector("#cup").onchange=e=>{S.up=+e.target.value;editor(id)};box.querySelector("#cdn").onchange=e=>{S.cd=+e.target.value;editor(id)};box.querySelector("#clim").onchange=e=>{S.lim=+e.target.value;editor(id)};}}
  const rd=()=>{const f={};box.querySelectorAll("[data-k]").forEach(e=>{f[e.dataset.k]=e.value});return f};
  const save=async(verified)=>{
   const f=rd();f.generation=f.generation===""?null:+f.generation;f.page=f.page===""?null:+f.page;
@@ -281,6 +518,17 @@ function editor(id){
   await guard(async()=>{const r=await api("PATCH","person/"+id,f);apply(r);toast("已保存","ok");vPeople()});
  };
  box.querySelector("#sv").onclick=()=>save(false);box.querySelector("#svv").onclick=()=>save(true);
+ { // 顶部固定保存条：改了任何一栏就出现，随时可保存；Ctrl+S 也行
+  const bar=document.createElement("div");bar.style.cssText="position:sticky;top:0;z-index:20;display:none;gap:8px;align-items:center;background:#fff3d6;border:1px solid #e6c36a;border-radius:8px;padding:8px 12px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)";
+  bar.innerHTML='<b style="color:#a05a00">● 有未保存的修改</b><span style="flex:1"></span><button class="pri" id="tsv">保存</button><button id="tsv2">保存并标记已核对</button>';
+  box.insertBefore(bar,box.firstChild);
+  const mark=()=>{bar.style.display="flex"};
+  box.querySelectorAll("[data-k]").forEach(e=>{e.addEventListener("input",mark);e.addEventListener("change",mark)});
+  bar.querySelector("#tsv").onclick=()=>save(false);bar.querySelector("#tsv2").onclick=()=>save(true);
+  window._edKey&&document.removeEventListener("keydown",window._edKey);
+  window._edKey=e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"&&bar.isConnected&&bar.style.display!=="none"){e.preventDefault();save(false)}};
+  document.addEventListener("keydown",window._edKey);
+ }
  box.querySelector("#chf").onclick=()=>pick({title:"选择父亲",gen:p.gen?p.gen-1:null,exclude:new Set([id]),onPick:async fid=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:fid});apply(r);toast("已更换父亲（后代的代数已同步调整）","ok");vPeople()})});
  const cl=box.querySelector("#clf");if(cl)cl.onclick=()=>guard(async()=>{const r=await api("PATCH","person/"+id,{father_id:null});apply(r);toast("已清除父亲","ok");vPeople()});
  box.querySelector("#del").onclick=()=>{
@@ -294,15 +542,15 @@ function editor(id){
  box.querySelector("#mg").onclick=()=>pick({title:`把“${p.name}”合并到哪个人？（他的子女会归到那个人名下，这条记录会被删除）`,gen:p.gen,exclude:new Set([id]),onPick:t=>{
   if(!confirm(`确认：把“${p.name}”合并到“${nameOf(t)}”？`))return;
   guard(async()=>{const r=await api("POST","merge",{source:id,target:t});S.sel=t;apply(r);toast("已合并","ok");vPeople()})}});
- const addChild=(father)=>{const n=prompt("新增人物的姓名：");if(!n)return;guard(async()=>{const body={name:n,father_id:father};const fs=spOf(P.get(father));if(fs.length===1)body.mother_id=fs[0];const r=await api("POST","person",body);apply(r);S.sel=r.id;S.scanPage=null;toast("已新增","ok");vPeople()})};
+ const addChild=(father,sib)=>personForm({title:sib?`给“${nameOf(father)}”新增子女（${p.name} 的兄弟姐妹）`:`给“${p.name}”新增子女`,father,mode:"child",after:nid=>{S.sel=sib?id:nid;S.scanPage=null;vPeople()}});
  box.querySelector("#addk").onclick=()=>addChild(id);
  box.querySelector("#lnk").onclick=()=>pick({title:`选择要设为“${p.name}”子女的人（他原来的父亲会被替换）`,gen:p.gen?p.gen+1:null,exclude:new Set([id]),onPick:k=>guard(async()=>{const body={father_id:id};if(sp.length===1)body.mother_id=sp[0];const r=await api("PATCH","person/"+k,body);apply(r);toast("已关联为子女","ok");vPeople()})});
  box.querySelector("#sp1").onclick=()=>pick({title:`选择“${p.name}”的配偶`,gen:p.gen,exclude:new Set([id,...sp]),onPick:k=>guard(async()=>{const r=await api("POST","spouse",{a:id,b:k});apply(r);toast("已关联配偶","ok");vPeople()})});
- box.querySelector("#sp2").onclick=()=>{const n=prompt("新建配偶的姓名（如：黄丽红）：",(p.spouses||"").replace(/^配/,"").split(/[，,、；;。]/)[0]||"");if(!n)return;guard(async()=>{const r1=await api("POST","person",{name:n,gender:p.gender==="女"?"男":"女",kind:"wife",generation:p.gen,page:p.page,lineage:p.lineage});apply(r1);const r2=await api("POST","spouse",{a:id,b:r1.id});apply(r2);toast("已新建并关联配偶","ok");vPeople()})};
+ box.querySelector("#sp2").onclick=()=>personForm({title:`给“${p.name}”新建配偶`,father:id,mode:"wife",after:()=>vPeople()});
  box.querySelectorAll("[data-usp]").forEach(a=>a.onclick=()=>{const k=+a.dataset.usp;if(confirm(`取消“${p.name}”和“${nameOf(k)}”的配偶关联？（不会删除人物）`))guard(async()=>{const r=await api("DELETE",`spouse?a=${id}&b=${k}`);apply(r);vPeople()})});
  box.querySelector("#chm").onclick=()=>pick({title:`选择“${p.name}”的母亲`,gen:p.gen?p.gen-1:null,exclude:new Set([id]),onPick:m=>guard(async()=>{const r=await api("PATCH","person/"+id,{mother_id:m});apply(r);toast("已设置母亲","ok");vPeople()})});
  {const cm=box.querySelector("#clm");if(cm)cm.onclick=()=>guard(async()=>{const r=await api("PATCH","person/"+id,{mother_id:null});apply(r);vPeople()})}
- const ab=box.querySelector("#addb");if(ab)ab.onclick=()=>addChild(p.father);
+ const ab=box.querySelector("#addb");if(ab)ab.onclick=()=>addChild(p.father,true);
  box.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{S.sel=+a.dataset.go;S.scanPage=null;vPeople()});
  box.querySelectorAll("[data-det]").forEach(a=>a.onclick=()=>{const k=+a.dataset.det;if(confirm(`把“${nameOf(k)}”从“${p.name}”的子女中移除？（他会变成“无父亲”）`))guard(async()=>{const r=await api("PATCH","person/"+k,{father_id:null});apply(r);vPeople()})});
 }
@@ -310,26 +558,70 @@ function editor(id){
 // ---------- 世系图（竖排名字，每代一行）----------
 S.cd=S.cd||3;
 function chartSVG(rootId,D,selId){
- const LIM=300;let cnt=0;const nodes=[];
+ const LIM=S.lim||300;let cnt=0;const nodes=[];
  const build=(id,d)=>{const n={id,d,kids:[],hid:0};cnt++;nodes.push(n);const ch=C.get(id)||[];
   if(d>=D){n.hid=ch.length;return n}
   for(const c of ch){if(cnt>=LIM){n.hid++;continue}n.kids.push(build(c,d+1))}return n};
  const root=build(rootId,0);const UW=36;let leaf=0;
  (function lay(n){if(!n.kids.length){n.x=leaf*UW+UW/2;leaf++;return}n.kids.forEach(lay);n.x=(n.kids[0].x+n.kids[n.kids.length-1].x)/2})(root);
  const W=Math.max(leaf*UW+40,260),rowH=[];
- nodes.forEach(n=>{const h=[...P.get(n.id).name].length*17+16+(n.hid?16:0);rowH[n.d]=Math.max(rowH[n.d]||0,h)});
+ const LB=id=>{const q=P.get(id);return q.name+(q.honor||"")};
+ nodes.forEach(n=>{const h=[...LB(n.id)].length*17+16+(n.hid?16:0);rowH[n.d]=Math.max(rowH[n.d]||0,h)});
  const GAP=32,LM=44,rowY=[];let y=30;rowH.forEach((h,k)=>{rowY[k]=y;y+=h+GAP});
  const g0=P.get(rootId).gen;
  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W+LM}" height="${y}" style="font-family:inherit">`;
  rowH.forEach((h,k)=>svg+=`<text x="4" y="${rowY[k]+14}" font-size="12" fill="#8a7a68">第${g0!=null?g0+k:"?"}代</text>`);
  nodes.forEach(n=>n.kids.forEach(c=>{const x1=LM+n.x,y1=rowY[n.d]+rowH[n.d],x2=LM+c.x,y2=rowY[c.d],ym=y1+GAP/2;
   svg+=`<path d="M${x1} ${y1}V${ym}H${x2}V${y2}" fill="none" stroke="#b89a6a" stroke-width="1.2"/>`}));
- nodes.forEach(n=>{const q=P.get(n.id),nm=[...q.name],h=nm.length*17+16,x=LM+n.x-14,yy=rowY[n.d],sel=n.id===selId;
+ nodes.forEach(n=>{const q=P.get(n.id),nm=[...LB(n.id)],h=nm.length*17+16,x=LM+n.x-14,yy=rowY[n.d],sel=n.id===selId;
   svg+=`<g class="cn" data-id="${n.id}" style="cursor:pointer"><rect x="${x}" y="${yy}" width="28" height="${h}" rx="4" fill="${sel?"#8b2e1f":(q.status==="verified"?"#e9f6ec":"#fffaf0")}" stroke="${q.father||q.gen===1||n.id===rootId?"#8b2e1f":"#b3261e"}"/>`+
    nm.map((c,k)=>`<text x="${x+14}" y="${yy+19+k*17}" font-size="15" text-anchor="middle" fill="${sel?"#fff":"#2b2118"}">${esc(c)}</text>`).join("")+
    (n.hid?`<text x="${x+14}" y="${yy+h+13}" font-size="11" text-anchor="middle" fill="#8b2e1f">+${n.hid}</text>`:"")+`</g>`});
  return svg+"</svg>";
 }
+function curList(){const L=filtered();return L.sort((a,b)=>(a.page??0)-(b.page??0)||a.id-b.id)}
+function goNext(id,d){
+ const L=(["nofather","conflict"].includes(S.flt))?curList():[...P.values()].filter(p=>!p.father&&p.gen!==1&&p.kind!=="wife"&&p.lineage!=="总谱").sort((a,b)=>(a.page??0)-(b.page??0)||a.id-b.id);
+ const i=L.findIndex(p=>p.id===id);let n=i>=0?L[i+d]:L.find(p=>p.id>id);
+ if(!n)n=L[d>0?0:L.length-1];
+ if(n){S.sel=n.id;S.scanPage=null;vPeople();const el=document.querySelector(".li.sel");if(el)el.scrollIntoView({block:"nearest"})}else toast("这一类已经处理完了","ok")
+}
+async function setFather(id,fid){
+ const p=P.get(id);const body={father_id:fid};
+ if(fid!=null){const sps=spOf(P.get(fid));if(sps.length===1&&!/赘|赞|嗣|养子|继|义/.test(p.source.slice(0,40)))body.mother_id=sps[0];}
+ else body.mother_id=null;
+ const r=await api("PATCH","person/"+id,body);apply(r);toast(fid==null?"已清除父亲":"已设置父亲","ok");
+ if(["nofather","conflict"].includes(S.flt)||fid!=null&&!p.father)goNext(id,1);else vPeople();
+}
+async function setMother(id,mid){
+ const p=P.get(id);const body={mother_id:mid};
+ // 这位妻子的丈夫（若本人还没有父亲，就一并设为父亲）
+ const h=[...P.values()].find(q=>q.kind!=="wife"&&spOf(q).includes(mid));
+ const noF=!p.father;if(noF&&h&&(p.gen==null||h.gen==null||p.gen===h.gen+1))body.father_id=h.id;
+ const r=await api("PATCH","person/"+id,body);apply(r);
+ toast(body.father_id?"已设置母亲，并同时设置了父亲 "+h.name:"已设置母亲","ok");
+ if(noF&&(["nofather","conflict"].includes(S.flt)||body.father_id))goNext(id,1);else vPeople();
+}
+function fixCard(p){
+ if(p.lineage==="总谱"||p.kind==="wife"||p.kind==="daughter")return "";
+ const f=p.father?P.get(p.father):null;
+ const mis=f&&p.gen!=null&&f.gen!=null&&p.gen!==f.gen+1;
+ if(f&&!mis)return `<div class="card" style="border-left:4px solid #2e7d32"><div class="row"><b>父亲：${esc(f.name)}</b><span class="mut">第${f.gen??"?"}代 · ${f.page??"?"}页</span><span style="flex:1"></span><button data-clf2>清除父亲 (C)</button><button data-prev>‹ 上一个 (P)</button><button data-skip>下一个 (N) ›</button></div></div>`;
+ const L=suggestFathers(p);const ids=new Set(L.map(x=>x.id));
+ const near=nearbyParents(p,ids);
+ const cand=L.map((q,i)=>({q,i,tag:"书中名单有他"})).concat(near.map((q,i)=>({q,i:L.length+i,tag:"附近的上一代，仅供参考"}))).slice(0,8);
+ return `<div class="card" style="border-left:4px solid ${mis?"#e6a700":"var(--bad)"}"><div class="row"><b>${mis?"代数矛盾：现在的父亲是 "+esc(f.name)+"（第"+f.gen+"代），他是第"+p.gen+"代":"这个人还没有父亲"}</b><span style="flex:1"></span>${mis?'<button data-clf2>清除父亲 (C)</button>':""}<button data-prev>‹ 上一个 (P)</button><button data-skip>下一个 (N) ›</button></div>
+  <div class="mut" style="margin:4px 0">${cand.length?"按数字键 1~"+cand.length+" 或点“设为父亲 / 设为母亲”，会自动跳到下一个；不确定就按 N 跳过。":"没有找到候选，请用下面的“父亲 → 更换”手动搜索。"}</div>
+  ${cand.map(x=>`<div class="li" style="cursor:default"><span class="tag">${x.i+1}</span> <b>${esc(x.q.name)}</b> <span class="mut">第${x.q.gen??"?"}代 · ${x.q.page??"?"}页 · ${x.tag}</span>${x.q.kind==="wife"?`<button style="float:right" class="pri" data-sm="${x.q.id}">设为母亲</button>`:`<button style="float:right" class="pri" data-sf="${x.q.id}">设为父亲</button>`}<div class="mut">${esc(x.q.source.slice(0,80))}</div><div class="mut">已有子女：${(C.get(x.q.id)||[]).slice(0,8).map(k=>esc(nameOf(k))).join("、")||"无"}</div></div>`).join("")}</div>`;
+}
+document.addEventListener("keydown",e=>{
+ if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(S.sel==null||!document.querySelector("#ed [data-skip]"))return;
+ if(/^[1-8]$/.test(e.key)){const b=document.querySelectorAll("#ed [data-sf],#ed [data-sm]")[+e.key-1];if(b){e.preventDefault();b.click()}}
+ else if(e.key==="n"||e.key==="N"){document.querySelector("#ed [data-skip]").click()}
+ else if(e.key==="p"||e.key==="P"){const b=document.querySelector("#ed [data-prev]");if(b)b.click()}
+ else if(e.key==="c"||e.key==="C"){const b=document.querySelector("#ed [data-clf2]");if(b)b.click()}
+});
 function orphanCard(p){
  if(p.father||p.gen===1||p.lineage==="总谱")return "";
  const L=suggestFathers(p);
@@ -339,13 +631,49 @@ function orphanCard(p){
   ${(()=>{const near=nearbyParents(p,new Set(L.map(x=>x.id)));return near.length?`<div class="mut" style="margin:8px 0 4px">附近（同页或前两页）的上一代人，仅供参考，请对照扫描页确认：</div>`+near.map(q=>`<div class="li" style="cursor:default"><b>${esc(q.name)}</b> <span class="mut">第${q.gen}代 · ${q.page}页</span><button style="float:right" data-sf="${q.id}">设为父亲</button><div class="mut">${esc(q.source.slice(0,70))}</div></div>`).join(""):""})()}
   <div class="row" style="margin-top:6px"><button data-skip>跳过，看下一个没父亲的人 ›</button></div></div>`;
 }
+function openChartFull(id){
+ const old=document.getElementById("cfm");if(old)old.remove();
+ const W=document.createElement("div");W.id="cfm";
+ W.style.cssText="position:fixed;inset:0;z-index:200;background:#fff;display:flex;flex-direction:column";
+ let zoom=1;
+ const draw=()=>{
+  const cur=S.sel!=null&&P.has(S.sel)?S.sel:id;const A=anc(cur);const top=(A.length&&S.up>0)?A[Math.max(0,A.length-S.up)]:cur;
+  const sel=(i,arr,v)=>`<select id="${i}">${arr.map(([k,t])=>`<option value="${k}" ${v===k?"selected":""}>${t}</option>`).join("")}</select>`;
+  W.innerHTML=`<div class="row" style="padding:8px 14px;border-bottom:1px solid var(--line);background:#f6f1e7;gap:10px">
+   <b style="font-size:16px">世系图 · ${esc(P.get(cur).name)}</b>
+   <span class="mut">向上</span>${sel("fup",[[0,"0 代"],[1,"1 代"],[2,"2 代"],[3,"3 代"],[5,"5 代"],[8,"8 代"],[12,"12 代"],[99,"到始祖"]],S.up)}
+   <span class="mut">向下</span>${sel("fcd",[[1,"1 代"],[2,"2 代"],[3,"3 代"],[4,"4 代"],[5,"5 代"],[6,"6 代"],[8,"8 代"],[10,"10 代"],[15,"15 代"],[99,"全部后代"]],S.cd)}
+   <span class="mut">最多</span>${sel("flim",[[300,"300 人"],[1000,"1000 人"],[3000,"3000 人"],[8000,"8000 人"]],S.lim||300)}
+   <button id="fz-">－</button><span id="fzv" class="mut">${Math.round(zoom*100)}%</span><button id="fz+">＋</button><button id="fz0">适合宽度</button>
+   <span class="mut">拖动画面平移 · 点名字高亮并同步编辑对象 · Esc 关闭</span><span style="flex:1"></span><button id="fx" class="pri">✕ 关闭</button></div>
+   <div id="fcv" style="flex:1;overflow:auto;cursor:grab;position:relative"><div id="fin" style="transform-origin:0 0;display:inline-block">${chartSVG(top,S.cd+(top===cur?0:A.length-A.indexOf(top)),cur)}</div></div>`;
+  const cv=W.querySelector("#fcv"),fin=W.querySelector("#fin");
+  const setZ=z=>{zoom=Math.max(.2,Math.min(2.5,z));fin.style.zoom=zoom;W.querySelector("#fzv").textContent=Math.round(zoom*100)+"%"};setZ(zoom);
+  W.querySelector("#fup").onchange=e=>{S.up=+e.target.value;draw()};W.querySelector("#fcd").onchange=e=>{S.cd=+e.target.value;draw()};W.querySelector("#flim").onchange=e=>{S.lim=+e.target.value;draw()};
+  W.querySelector("#fz-").onclick=()=>setZ(zoom-.15);W.querySelector("#fz+").onclick=()=>setZ(zoom+.15);
+  W.querySelector("#fz0").onclick=()=>{const svg=fin.querySelector("svg");setZ(Math.min(1,(cv.clientWidth-20)/(+svg.getAttribute("width")||1)))};
+  W.querySelector("#fx").onclick=()=>close();
+  fin.querySelectorAll(".cn").forEach(g=>g.onclick=()=>{if(moved)return;S.sel=+g.dataset.id;S.scanPage=null;draw();vPeople()});
+  let moved=false,dn=false,sx=0,sy=0,sl=0,st=0;
+  cv.onmousedown=e=>{dn=true;moved=false;sx=e.clientX;sy=e.clientY;sl=cv.scrollLeft;st=cv.scrollTop;cv.style.cursor="grabbing"};
+  window.onmouseup=()=>{dn=false;cv.style.cursor="grab";setTimeout(()=>moved=false,0)};
+  cv.onmousemove=e=>{if(!dn)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;cv.scrollLeft=sl-dx;cv.scrollTop=st-dy};
+  cv.onwheel=e=>{if(e.ctrlKey){e.preventDefault();setZ(zoom+(e.deltaY<0?.1:-.1))}};
+  const s2=fin.querySelector(".cn rect[fill='#8b2e1f']");if(s2){const r=s2.getBoundingClientRect(),c=cv.getBoundingClientRect();cv.scrollLeft+=r.left-c.left-c.width/2;cv.scrollTop+=r.top-c.top-80}
+ };
+ const close=()=>{W.remove();document.removeEventListener("keydown",esc_);vPeople()};
+ const esc_=e=>{if(e.key==="Escape")close()};
+ document.addEventListener("keydown",esc_);
+ document.body.appendChild(W);draw();
+}
 function chartCard(id){
  const A=anc(id);const top=(A.length&&S.up>0)?A[Math.max(0,A.length-S.up)]:id;
- return `<div class="card"><div class="row"><b>世系图</b>
-  <span class="mut">向上</span><select id="cup">${[0,1,2,3,5].map(k=>`<option value="${k}" ${S.up===k?"selected":""}>${k} 代</option>`).join("")}</select>
-  <span class="mut">向下</span><select id="cdn">${[1,2,3,4,5,6].map(k=>`<option value="${k}" ${S.cd===k?"selected":""}>${k} 代</option>`).join("")}</select>
+ return `<div class="card"><div class="row"><b>世系图</b><button id="cfull" class="pri" style="padding:3px 10px">⛶ 全屏</button>
+  <span class="mut">向上</span><select id="cup">${[[0,"0 代"],[1,"1 代"],[2,"2 代"],[3,"3 代"],[5,"5 代"],[8,"8 代"],[12,"12 代"],[99,"到始祖"]].map(([k,t])=>`<option value="${k}" ${S.up===k?"selected":""}>${t}</option>`).join("")}</select>
+  <span class="mut">向下</span><select id="cdn">${[[1,"1 代"],[2,"2 代"],[3,"3 代"],[4,"4 代"],[5,"5 代"],[6,"6 代"],[8,"8 代"],[10,"10 代"],[15,"15 代"],[99,"全部后代"]].map(([k,t])=>`<option value="${k}" ${S.cd===k?"selected":""}>${t}</option>`).join("")}</select>
+  <span class="mut">最多显示</span><select id="clim">${[300,1000,3000].map(k=>`<option value="${k}" ${(S.lim||300)===k?"selected":""}>${k} 人</option>`).join("")}</select>
   <span class="mut">点图中名字可切换编辑对象；绿底=已核对，红框=没有父亲</span></div>
-  <div id="cv" style="overflow:auto;max-height:520px;margin-top:6px">${chartSVG(top,S.cd+(top===id?0:A.length-A.indexOf(top)),id)}</div></div>`;
+  <div id="cv" style="overflow:auto;max-height:70vh;margin-top:6px;max-width:100%">${chartSVG(top,S.cd+(top===id?0:A.length-A.indexOf(top)),id)}</div></div>`;
 }
 
 // ---------- 建议父亲：谁的原文里把这个人列为子女 ----------
@@ -362,6 +690,14 @@ function suggestFathers(p){
   if(q.page!=null&&p.page!=null&&Math.abs(q.page-p.page)>40)continue;
   out.push({q,d:Math.abs((q.page??0)-(p.page??0))*10+(q.id>p.id?5:0)+Math.abs(q.id-p.id)/1000});
  }
+ // 他自己的原文里写了父亲：“某某之子 / 某某长子 / 某某赘子 / 嗣子 / 赞子”
+ const own=p.source.slice(p.name.length,p.name.length+40);
+ const mm=own.match(/([\u4e00-\u9fff]{2,3}?)公?(?:之|的)?(?:长|次|三|四|五|六|七|八|九|十|幼|独)?(?:赘|赞|嗣|养|继|义)?子(?![：:女孙])/);
+ if(mm){const fn=mm[1];for(const q of P.values()){
+  if(q.id===p.id||q.lineage!==p.lineage||(p.gen!=null&&q.gen!==p.gen-1))continue;
+  if(q.page==null||p.page==null||p.page-q.page<-3||p.page-q.page>80)continue;
+  if(q.name.replace(/公$/,"")!==fn)continue;
+  if(!out.some(o=>o.q===q))out.push({q,d:Math.abs(p.page-q.page)*10-30})}}
  return out.sort((a,b)=>a.d-b.d).slice(0,8).map(x=>x.q);
 }
 function nearbyParents(p,skip){
@@ -423,7 +759,7 @@ function vPage(){
 function scanHTMLCmp(n){return `<div class="scan"><div class="bar"><button data-cm="-1">‹ 上一页</button><b>第 ${n} 页</b><button data-cm="1">下一页 ›</button>
  <input type="number" id="cmgo" value="${n}" min="1" max="777" style="width:70px"><button data-cm="go">跳转</button>
  <button data-zm="-25">缩小</button><span class="mut">${S.zoom}%</span><button data-zm="25">放大</button>${hdBox()}</div>
- <div class="wrap"><img src="${imgSrc(n)}" style="width:${S.zoom}%"></div></div>`}
+ <div class="wrap"><img src="${imgSrc(n)}" style="width:${S.zoom}%" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='img/book/'+String(${n}).padStart(4,'0')+'.jpg'}"></div></div>`}
 function bindCmp(root,n){
  bindHd(root,()=>render());
  root.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const d=b.dataset.cm;S.cmp=Math.min(777,Math.max(1,d==="go"?+root.querySelector("#cmgo").value||1:n+ +d));vPage()});
@@ -598,16 +934,26 @@ function jpegBlob(src,max=1200,q=0.85){ // 把图片文件缩小成 JPEG
   im.onerror=()=>rej(new Error("无法读取这张图片"));im.src=url});
 }
 function extraCard(p){
- const x=X.get(p.id)||{bsolar:"",blunar:"",dsolar:"",dlunar:"",burial:"",photo:0,privacy:""};
+ const x=X.get(p.id)||{bsolar:"",blunar:"",dsolar:"",dlunar:"",burial:"",photo:0,privacy:"",bhour:"",bazi:"",bgeo:""};
  const bookPics=(PICS[p.page]?PICS[p.page].b.filter(b=>b.i):[]);
- return `<div class="card" id="xcard"><b>纪念日、葬地与照片</b> <span class="mut">（公历填 2024-08-15，只知道年或年月也行；农历填 月-日，如 8-15）</span>
+ return `<div class="card" id="xcard"><b>生辰八字 · 纪念日 · 葬地 · 照片</b> <span class="mut">（去世日期填公历 2024-08-15，只知道年或年月也行；忌日填农历月-日，如 8-15）</span>
   <div class="grid g4" style="margin-top:6px">
-   <div><label class="f">出生（公历）</label><input type="text" data-x="bsolar" value="${esc(x.bsolar)}" placeholder="1948-09-05"></div>
-   <div><label class="f">出生（农历 月-日）</label><input type="text" data-x="blunar" value="${esc(x.blunar)}" placeholder="8-15"></div>
+   <div style="grid-column:1/-1"><label class="f">出生（可选）　<span class="mut" style="display:block;margin-top:2px">选公历或农历，填年月日，再选时辰；下面自动算出农历和生辰八字。只知道年也可以只填年。</span></label>
+    <div class="row" id="bp" style="gap:6px;flex-wrap:wrap;align-items:center">
+     <select id="bpc"><option value="s">公历</option><option value="l">农历</option></select>
+     <input type="number" id="bpy" placeholder="年" min="1000" max="2100" style="width:80px">
+     <select id="bpm"><option value="">月</option>${[...Array(12)].map((_,i)=>`<option value="${i+1}">${i+1}月</option>`).join("")}</select>
+     <select id="bpd"><option value="">日</option>${[...Array(31)].map((_,i)=>`<option value="${i+1}">${i+1}日</option>`).join("")}</select>
+     <label class="mut" id="bpl" style="display:none"><input type="checkbox" id="bpr"> 闰月</label>
+     <select id="bph"><option value="">时辰不详</option>${["子 (23:00-01:00)","丑 (01:00-03:00)","寅 (03:00-05:00)","卯 (05:00-07:00)","辰 (07:00-09:00)","巳 (09:00-11:00)","午 (11:00-13:00)","未 (13:00-15:00)","申 (15:00-17:00)","酉 (17:00-19:00)","戌 (19:00-21:00)","亥 (21:00-23:00)"].map(t=>`<option value="${t[0]}">${t}</option>`).join("")}</select>
+     <button type="button" id="bpx">清空</button></div>
+    <div id="bpout"></div>
+    <input type="hidden" data-x="bsolar" value="${esc(x.bsolar)}"><input type="hidden" data-x="blunar" value="${esc(x.blunar)}"><input type="hidden" data-x="bhour" value="${esc(x.bhour||"")}"><input type="hidden" data-x="bazi" value="${esc(x.bazi||"")}"></div>
    <div><label class="f">去世（公历）</label><input type="text" data-x="dsolar" value="${esc(x.dsolar)}" placeholder="1998-03-02"></div>
    <div><label class="f">忌日（农历 月-日）</label><input type="text" data-x="dlunar" value="${esc(x.dlunar)}" placeholder="2-18"></div>
   </div>
   <div class="grid g2" style="margin-top:6px"><div><label class="f">葬地</label><input type="text" data-x="burial" value="${esc(x.burial)}" placeholder="牌兜"></div>
+   <div><label class="f">墓地坐标（纬度,经度）</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" data-x="bgeo" value="${esc(x.bgeo||"")}" placeholder="25.4561,119.0123" style="flex:1;min-width:0"><button type="button" id="bgps" title="在墓地现场用手机点这个，自动填当前位置">📍 当前位置</button><a id="bgmap" target="_blank" class="mut">查看</a></div><div class="mut" style="margin-top:2px">可直接粘贴地图里复制的“纬度,经度”。手机到墓地点“当前位置”最准。</div></div>
    <div><label class="f">谁能看生日和照片</label><select data-x="privacy"><option value="">自动（已去世或 1920 年前出生的人公开，其余仅会员）</option><option value="public" ${x.privacy==="public"?"selected":""}>所有人</option><option value="members" ${x.privacy==="members"?"selected":""}>仅会员</option></select></div></div>
   <div class="row" style="margin-top:8px">${x.photo?`<img src="/api/photo/${p.id}?v=${x.updated_at||""}" style="height:90px;border-radius:6px;border:1px solid var(--line)">`:'<span class="mut">还没有照片</span>'}
    <label class="btnl"><input type="file" accept="image/*" id="xfile" style="display:none"><span class="fakebtn">上传照片</span></label>
@@ -615,9 +961,49 @@ function extraCard(p){
    <button class="pri" id="xsave">保存</button></div>
   ${bookPics.length?`<div class="mut" style="margin-top:6px">本页书里的照片，点一张设为他的照片：</div><div class="row">${bookPics.map(b=>`<img src="${b.i}" data-bp="${b.i}" style="height:64px;border:2px solid var(--line);border-radius:4px;cursor:pointer">`).join("")}</div>`:""}</div>`;
 }
+function bindBirth(c){
+ const $$=s=>c.querySelector(s);if(!$$("#bp"))return;
+ const H=c.querySelector('[data-x=bhour]'),BS=c.querySelector('[data-x=bsolar]'),BL=c.querySelector('[data-x=blunar]'),BZ=c.querySelector('[data-x=bazi]');
+ const HRS={子:0,丑:2,寅:4,卯:6,辰:8,巳:10,午:12,未:14,申:16,酉:18,戌:20,亥:22};
+ const m=(BS.value||"").match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+ if(m){$$("#bpy").value=m[1];$$("#bpm").value=m[2]?+m[2]:"";$$("#bpd").value=m[3]?+m[3]:""}
+ $$("#bph").value=H.value||"";
+ const pad=n=>String(n).padStart(2,"0");
+ function calc(){
+  const lunar=$$("#bpc").value==="l";$$("#bpl").style.display=lunar?"":"none";
+  const y=+$$("#bpy").value||0,mo=+$$("#bpm").value||0,d=+$$("#bpd").value||0,h=$$("#bph").value;
+  H.value=h;const out=[];
+  if(!y){BS.value="";BL.value="";BZ.value="";$$("#bpout").textContent="";return}
+  if(!window.Solar){$$("#bpout").textContent="（日历库没加载，稍后再试）";return}
+  let sy=y,sm=mo,sd=d;
+  try{
+   if(y&&mo&&d){
+    if(lunar){const L0=Lunar.fromYmd(y,$$("#bpr").checked?-mo:mo,d);const S0=L0.getSolar();sy=S0.getYear();sm=S0.getMonth();sd=S0.getDay()}
+    const S=Solar.fromYmdHms(sy,sm,sd,h?HRS[h]:12,0,0),L=S.getLunar(),E=L.getEightChar();
+    BS.value=`${sy}-${pad(sm)}-${pad(sd)}`;
+    BL.value=`${Math.abs(L.getMonth())}-${L.getDay()}`;
+    BZ.value=[E.getYear(),E.getMonth(),E.getDay()].concat(h?[E.getTime()]:[]).join(" ");
+    out.push(`<span>公历　<b>${sy}年${sm}月${sd}日</b>${h?" "+h+"时":""}</span>`,`<span>农历　<b>${L.getYearInGanZhi()}年 ${L.getMonthInChinese()}月${L.getDayInChinese()}</b>（${L.getYearShengXiao()}年）</span>`,`<span>生辰八字　<span class="bz">${BZ.value}</span>${h?"":" <span class=\"mut\">（时辰不详，只有年月日三柱）</span>"}</span>`);
+   }else{
+    BS.value=mo?`${y}-${pad(mo)}`:String(y);BL.value="";BZ.value="";
+    out.push(`只记录到${mo?"年月":"年"}：<b>${BS.value}</b>（选全年月日才会自动算八字）`);
+   }
+  }catch(e){BZ.value="";out.push('<span style="color:var(--bad)">日期不存在，请检查（农历月是否闰月？）</span>')}
+  $$("#bpout").innerHTML=out.join("");
+ }
+ ["#bpc","#bpy","#bpm","#bpd","#bpr","#bph"].forEach(q=>{$$(q).onchange=calc;$$(q).oninput=calc});
+ $$("#bpx").onclick=()=>{["#bpy","#bpm","#bpd","#bph"].forEach(q=>$$(q).value="");calc()};
+ calc();
+}
 function bindExtra(box,id){
  const c=box.querySelector("#xcard");if(!c)return;
+ bindBirth(c);
  const refresh=async()=>{await loadExtras();editor(id)};
+ {const G=c.querySelector('[data-x=bgeo]'),A=c.querySelector('#bgmap');
+  const upd=()=>{const v=G.value.replace(/[，\s]+/g,",").replace(/^,|,$/g,"");if(v!==G.value&&/^-?[\d.]+,-?[\d.]+$/.test(v))G.value=v;A.style.display=/^-?[\d.]+,-?[\d.]+$/.test(G.value)?"":"none";A.href="https://www.google.com/maps?q="+G.value};
+  G.oninput=upd;upd();
+  c.querySelector('#bgps').onclick=()=>{if(!navigator.geolocation){toast("这个浏览器不支持定位","err");return}
+   toast("正在定位…","ok");navigator.geolocation.getCurrentPosition(p=>{G.value=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);upd();toast("已填入当前位置（精度约 "+Math.round(p.coords.accuracy)+" 米），记得点保存","ok")},e=>toast("定位失败："+e.message,"err"),{enableHighAccuracy:true,timeout:20000})}}
  c.querySelector("#xsave").onclick=()=>guard(async()=>{const o={};c.querySelectorAll("[data-x]").forEach(e=>o[e.dataset.x]=e.value);await api("PUT","extra/"+id,o);toast("已保存","ok");await refresh()});
  const up=async blob=>{const jb=await jpegBlob(blob);const r=await fetch("/api/admin/photo/"+id,{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"zupu","Content-Type":"image/jpeg"},body:jb});const j=await r.json();if(!j.ok)throw new Error(j.error||"上传失败");toast("照片已上传","ok");await refresh()};
  c.querySelector("#xfile").onchange=e=>{const f=e.target.files[0];if(f)guard(()=>up(f))};
